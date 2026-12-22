@@ -35,13 +35,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = header.substring(7).trim();
         if (token.isEmpty()) {
-            filterChain.doFilter(request, response);
+            sendUnauthorized(response, "Authorization Bearer token is empty");
             return;
         }
 
         try {
             String email = jwtUtil.extractUsername(token);
-            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (email == null || email.isBlank()) {
+                sendUnauthorized(response, "Invalid token: missing subject");
+                return;
+            }
+
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(email);
                 if (userDetails instanceof UserPrincipal principal && jwtUtil.validateToken(token, principal)) {
                     UsernamePasswordAuthenticationToken authToken =
@@ -49,16 +54,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     principal, null, principal.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                } else {
+                    sendUnauthorized(response, "Invalid or expired token");
+                    return;
                 }
             }
         } catch (Exception ex) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json");
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Invalid or expired token\"}");
+            sendUnauthorized(response, "Invalid or expired token");
             return;
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private void sendUnauthorized(HttpServletResponse response, String message) throws IOException {
+        SecurityContextHolder.clearContext();
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"" + message + "\"}");
     }
 }

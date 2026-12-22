@@ -20,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class AskMatchServiceImpl implements AskMatchService {
-
     private final MatchRepository matchRepository;
     private final InningsRepository inningsRepository;
     private final BallRepository ballRepository;
@@ -47,15 +46,27 @@ public class AskMatchServiceImpl implements AskMatchService {
         if (match.getTargetRuns() != null) {
             context.put("target_runs", match.getTargetRuns());
         }
+        if (match.getResult() != null) {
+            context.put("result", match.getResult());
+        }
 
         if (currentInnings != null) {
             context.put("batting_team", currentInnings.getBattingTeam());
             context.put("bowling_team", currentInnings.getBowlingTeam());
+            context.put("striker", currentInnings.getStrikerName());
+            context.put("non_striker", currentInnings.getNonStrikerName());
+            context.put("current_bowler", currentInnings.getCurrentBowlerName());
             context.put("total_runs", currentInnings.getTotalRuns());
             context.put("wickets", currentInnings.getWickets());
             context.put("overs", scoreCalculator.formatOvers(currentInnings.getLegalBalls()));
             context.put("run_rate", scoreCalculator.calculateRunRate(
                     currentInnings.getTotalRuns(), currentInnings.getLegalBalls()));
+
+            int totalBallsLimit = match.getOversLimit() * 6;
+            context.put("balls_remaining", Math.max(0, totalBallsLimit - currentInnings.getLegalBalls()));
+            if (match.getCurrentInnings() == 2 && match.getTargetRuns() != null) {
+                context.put("runs_needed_to_win", Math.max(0, match.getTargetRuns() - currentInnings.getTotalRuns()));
+            }
 
             List<Ball> inningsBalls = ballRepository
                     .findByMatchIdAndInningsNumberOrderBySeqAsc(matchId, currentInnings.getInningsNumber());
@@ -65,12 +76,17 @@ public class AskMatchServiceImpl implements AskMatchService {
                             Collectors.summingInt(Ball::getTotalRuns))));
 
             Map<String, Integer> batterRuns = new LinkedHashMap<>();
+            Map<String, Integer> boundariesByBatter = new LinkedHashMap<>();
             Map<String, Integer> bowlerWickets = new LinkedHashMap<>();
             for (Ball b : inningsBalls) {
                 batterRuns.merge(b.getBatsmanName(), b.getRunsOffBat(), Integer::sum);
+                if (b.getRunsOffBat() == 4 || b.getRunsOffBat() == 6) {
+                    boundariesByBatter.merge(b.getBatsmanName(), 1, Integer::sum);
+                }
                 if (b.isWicket()) bowlerWickets.merge(b.getBowlerName(), 1, Integer::sum);
             }
             context.put("batter_runs_this_innings", batterRuns);
+            context.put("boundaries_by_batter", boundariesByBatter);
             context.put("bowler_wickets_this_innings", bowlerWickets);
             context.put("fours", inningsBalls.stream().filter(b -> b.getRunsOffBat() == 4).count());
             context.put("sixes", inningsBalls.stream().filter(b -> b.getRunsOffBat() == 6).count());

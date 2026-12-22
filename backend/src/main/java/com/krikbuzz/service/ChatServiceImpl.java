@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.krikbuzz.dto.ChatRequest;
 import com.krikbuzz.dto.ChatResponse;
 import com.krikbuzz.entity.ChatMessage;
@@ -22,7 +24,6 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class ChatServiceImpl implements ChatService {
-
     private final MatchRepository matchRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final AuthService authService;
@@ -38,7 +39,6 @@ public class ChatServiceImpl implements ChatService {
         Match match = matchRepository.findById(matchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Match not found: " + matchId));
         User user = authService.getUserEntityById(userId);
-
         rateLimiterService.checkChatLimit(user.getId());
 
         String text = request.getText().trim();
@@ -55,7 +55,12 @@ public class ChatServiceImpl implements ChatService {
                 .build());
 
         ChatResponse response = dtoMapper.toChatResponse(saved);
-        webSocketHandler.broadcastChat(matchId, response);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                webSocketHandler.broadcastChat(matchId, response);
+            }
+        });
         return response;
     }
 

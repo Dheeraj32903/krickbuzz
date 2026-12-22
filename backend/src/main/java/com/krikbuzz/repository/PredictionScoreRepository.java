@@ -9,10 +9,11 @@ import com.krikbuzz.entity.PredictionScore;
 public interface PredictionScoreRepository extends JpaRepository<PredictionScore, Long> {
     boolean existsByPredictionId(Long predictionId);
 
-    @Query("SELECT ps.user.id, ps.user.name, SUM(ps.points), COUNT(ps.id) "
+    @Query("SELECT ps.user.id, ps.user.name, SUM(ps.points), COUNT(ps.id), "
+            + "SUM(CASE WHEN ps.points = 10 THEN 1 ELSE 0 END) "
             + "FROM PredictionScore ps WHERE ps.match.id = :matchId "
             + "GROUP BY ps.user.id, ps.user.name "
-            + "ORDER BY SUM(ps.points) DESC, ps.user.name ASC")
+            + "ORDER BY SUM(ps.points) DESC, SUM(CASE WHEN ps.points = 10 THEN 1 ELSE 0 END) DESC, ps.user.name ASC")
     List<Object[]> findLeaderboardByMatchId(@Param("matchId") String matchId);
 
     List<PredictionScore> findByMatchIdAndUserId(String matchId, Long userId);

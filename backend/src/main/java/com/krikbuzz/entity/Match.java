@@ -16,7 +16,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Match {
-
     @Id
     @Column(length = 64)
     private String id;
@@ -39,6 +38,9 @@ public class Match {
 
     @Column(name = "target_runs")
     private Integer targetRuns;
+
+    @Column(length = 160)
+    private String result;
 
     @Builder.Default
     @Column(name = "overs_limit", nullable = false)

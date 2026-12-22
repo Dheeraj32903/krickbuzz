@@ -72,6 +72,9 @@ public class Ball {
     @Column(name = "batsman_name", nullable = false, length = 80)
     private String batsmanName;
 
+    @Column(name = "non_striker_name", length = 80)
+    private String nonStrikerName;
+
     @Column(name = "bowler_name", nullable = false, length = 80)
     private String bowlerName;
 

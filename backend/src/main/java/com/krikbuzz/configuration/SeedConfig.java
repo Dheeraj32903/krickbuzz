@@ -27,10 +27,10 @@ public class SeedConfig implements CommandLineRunner {
     @Value("${app.admin.name:Match Admin}")
     private String adminName;
 
-    @Value("${app.admin.email:admin@krikbuzz.live}")
+    @Value("${app.admin.email:}")
     private String adminEmail;
 
-    @Value("${app.admin.password:ChangeMeAdmin123!}")
+    @Value("${app.admin.password:}")
     private String adminPassword;
 
     @Override
@@ -57,7 +57,7 @@ public class SeedConfig implements CommandLineRunner {
                 .build();
         matchRepository.save(match);
 
-        Innings firstInnings = Innings.builder()
+        inningsRepository.save(Innings.builder()
                 .match(match)
                 .inningsNumber(1)
                 .battingTeam("India")
@@ -66,22 +66,25 @@ public class SeedConfig implements CommandLineRunner {
                 .wickets(0)
                 .legalBalls(0)
                 .completed(false)
-                .build();
-        inningsRepository.save(firstInnings);
+                .build());
         log.info("Seeded permanent demo match with id='demo'");
     }
 
     private void seedAdminUser() {
-        if (userRepository.existsByEmailIgnoreCase(adminEmail)) {
+        if (adminEmail == null || adminEmail.isBlank() || adminPassword == null || adminPassword.isBlank()) {
+            log.warn("ADMIN_EMAIL/ADMIN_PASSWORD not set; skipping bootstrap ADMIN seed.");
             return;
         }
-        User admin = User.builder()
+        String normalized = adminEmail.trim().toLowerCase();
+        if (userRepository.existsByEmailIgnoreCase(normalized)) {
+            return;
+        }
+        userRepository.save(User.builder()
                 .name(adminName)
-                .email(adminEmail.toLowerCase())
+                .email(normalized)
                 .passwordHash(passwordEncoder.encode(adminPassword))
                 .role("ADMIN")
-                .build();
-        userRepository.save(admin);
-        log.info("Seeded bootstrap ADMIN user: {}", adminEmail);
+                .build());
+        log.info("Seeded bootstrap ADMIN user from environment: {}", normalized);
     }
 }

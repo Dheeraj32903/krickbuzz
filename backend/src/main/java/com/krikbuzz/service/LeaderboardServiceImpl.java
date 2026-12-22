@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class LeaderboardServiceImpl implements LeaderboardService {
-
     private final MatchRepository matchRepository;
     private final PredictionScoreRepository predictionScoreRepository;
 
@@ -23,7 +22,6 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         if (!matchRepository.existsById(matchId)) {
             throw new ResourceNotFoundException("Match not found: " + matchId);
         }
-
         List<Object[]> rows = predictionScoreRepository.findLeaderboardByMatchId(matchId);
         List<LeaderboardEntryResponse> result = new ArrayList<>();
         int rank = 1;
@@ -34,6 +32,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
                     .name((String) row[1])
                     .points(((Number) row[2]).longValue())
                     .scoredPredictions(((Number) row[3]).longValue())
+                    .correctPredictions(((Number) row[4]).longValue())
                     .build());
         }
         return result;

@@ -18,6 +18,9 @@ public class MatchResponse {
     private int currentInnings;
     private String battingTeam;
     private String bowlingTeam;
+    private String striker;
+    private String nonStriker;
+    private String currentBowler;
     private int runs;
     private int wickets;
     private int legalBalls;
@@ -25,6 +28,7 @@ public class MatchResponse {
     private double runRate;
     private int oversLimit;
     private Integer targetRuns;
+    private String result;
     private long latestSeq;
     private int currentOverNumber;
     private int nextPredictableOver;

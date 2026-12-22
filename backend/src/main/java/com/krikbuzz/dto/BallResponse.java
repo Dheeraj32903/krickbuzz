@@ -25,6 +25,7 @@ public class BallResponse {
     private boolean wicket;
     private String wicketType;
     private String batsman;
+    private String nonStriker;
     private String bowler;
     private int scoreRuns;
     private int scoreWickets;

@@ -3,16 +3,17 @@ package com.krikbuzz.service;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestTemplate;
 import com.krikbuzz.dto.BallResponse;
 import com.krikbuzz.exception.ServiceUnavailableException;
 import com.krikbuzz.repository.BallRepository;
 import com.krikbuzz.websocket.MatchWebSocketHandler;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,38 +21,12 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class AiClientServiceImpl implements AiClientService {
-
+    private final RestTemplate aiRestTemplate;
     private final BallRepository ballRepository;
     private final MatchWebSocketHandler webSocketHandler;
 
     @Value("${app.ai.service-url:http://localhost:8000}")
     private String aiServiceUrl;
-
-    @Value("${app.ai.internal-key:}")
-    private String internalApiKey;
-
-    @Value("${app.ai.connect-timeout-ms:3000}")
-    private int connectTimeoutMs;
-
-    @Value("${app.ai.read-timeout-ms:10000}")
-    private int readTimeoutMs;
-
-    private RestClient restClient;
-
-    @PostConstruct
-    public void init() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(connectTimeoutMs);
-        factory.setReadTimeout(readTimeoutMs);
-
-        RestClient.Builder builder = RestClient.builder()
-                .baseUrl(aiServiceUrl)
-                .requestFactory(factory);
-        if (internalApiKey != null && !internalApiKey.isBlank()) {
-            builder.defaultHeader("X-Internal-Key", internalApiKey);
-        }
-        this.restClient = builder.build();
-    }
 
     @Override
     @Async("commentaryExecutor")
@@ -77,20 +52,16 @@ public class AiClientServiceImpl implements AiClientService {
                     + " (" + ball.getScoreOvers() + " ov)");
 
             @SuppressWarnings("unchecked")
-            Map<String, Object> response = restClient.post()
-                    .uri("/ai/commentary")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload)
-                    .retrieve()
-                    .body(Map.class);
-
-            if (response != null && response.get("commentary") instanceof String commentary
-                    && !commentary.isBlank()) {
+            ResponseEntity<Map> response = aiRestTemplate.postForEntity(
+                    aiServiceUrl + "/ai/commentary", jsonEntity(payload), Map.class);
+            Map<String, Object> body = response.getBody();
+            if (body != null && body.get("commentary") instanceof String commentary && !commentary.isBlank()) {
+                String clean = commentary.trim();
                 ballRepository.findByMatchIdAndSeq(matchId, seq).ifPresent(entity -> {
-                    entity.setAiCommentary(commentary.trim());
+                    entity.setAiCommentary(clean);
                     ballRepository.save(entity);
                 });
-                webSocketHandler.broadcastCommentary(matchId, seq, commentary.trim());
+                webSocketHandler.broadcastCommentary(matchId, seq, clean);
             }
         } catch (Exception ex) {
             log.warn("AI commentary unavailable for match={}, seq={}: {}", matchId, seq, ex.getMessage());
@@ -101,17 +72,13 @@ public class AiClientServiceImpl implements AiClientService {
     public ModerationResult moderateMessage(String text) {
         try {
             @SuppressWarnings("unchecked")
-            Map<String, Object> response = restClient.post()
-                    .uri("/ai/moderate")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("text", text))
-                    .retrieve()
-                    .body(Map.class);
-
-            if (response == null || !(response.get("allowed") instanceof Boolean allowed)) {
+            ResponseEntity<Map> response = aiRestTemplate.postForEntity(
+                    aiServiceUrl + "/ai/moderate", jsonEntity(Map.of("text", text)), Map.class);
+            Map<String, Object> body = response.getBody();
+            if (body == null || !(body.get("allowed") instanceof Boolean allowed)) {
                 throw new ServiceUnavailableException("AI moderation service returned an invalid response");
             }
-            String reason = response.get("reason") instanceof String r ? r : "Message violates chat guidelines";
+            String reason = body.get("reason") instanceof String r ? r : "Message violates chat guidelines";
             return new ModerationResult(allowed, reason);
         } catch (ServiceUnavailableException ex) {
             throw ex;
@@ -130,14 +97,10 @@ public class AiClientServiceImpl implements AiClientService {
             payload.put("context", verifiedContext);
 
             @SuppressWarnings("unchecked")
-            Map<String, Object> response = restClient.post()
-                    .uri("/ai/ask")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload)
-                    .retrieve()
-                    .body(Map.class);
-
-            if (response == null || !(response.get("answer") instanceof String answer) || answer.isBlank()) {
+            ResponseEntity<Map> response = aiRestTemplate.postForEntity(
+                    aiServiceUrl + "/ai/ask", jsonEntity(payload), Map.class);
+            Map<String, Object> body = response.getBody();
+            if (body == null || !(body.get("answer") instanceof String answer) || answer.isBlank()) {
                 throw new ServiceUnavailableException("AI assistant returned an empty response");
             }
             return answer.trim();
@@ -148,5 +111,11 @@ public class AiClientServiceImpl implements AiClientService {
             throw new ServiceUnavailableException(
                     "Ask the Match AI service is temporarily unavailable. Please try again shortly.");
         }
+    }
+
+    private HttpEntity<Map<String, Object>> jsonEntity(Map<String, Object> body) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        return new HttpEntity<>(body, headers);
     }
 }

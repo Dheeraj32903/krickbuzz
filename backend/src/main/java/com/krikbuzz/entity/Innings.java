@@ -45,6 +45,22 @@ public class Innings {
     @Column(name = "legal_balls", nullable = false)
     private int legalBalls = 0;
 
+    @Column(name = "striker_name", length = 80)
+    private String strikerName;
+
+    @Column(name = "non_striker_name", length = 80)
+    private String nonStrikerName;
+
+    @Column(name = "current_bowler_name", length = 80)
+    private String currentBowlerName;
+
+    @Column(name = "last_bowler_name", length = 80)
+    private String lastBowlerName;
+
+    @Builder.Default
+    @Column(name = "next_batter_index", nullable = false)
+    private int nextBatterIndex = 2;
+
     @Builder.Default
     @Column(name = "is_completed", nullable = false)
     private boolean completed = false;

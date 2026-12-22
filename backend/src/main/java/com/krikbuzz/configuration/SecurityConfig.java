@@ -31,7 +31,6 @@ import lombok.RequiredArgsConstructor;
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
-
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final UserDetailsService userDetailsService;
 
@@ -54,7 +53,7 @@ public class SecurityConfig {
                 .accessDeniedHandler((req, res, accessEx) -> {
                     res.setStatus(HttpStatus.FORBIDDEN.value());
                     res.setContentType("application/json");
-                    res.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Admin access required\"}");
+                    res.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"Access denied\"}");
                 })
             )
             .authorizeHttpRequests(auth -> auth
@@ -114,7 +113,6 @@ public class SecurityConfig {
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);
-
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;

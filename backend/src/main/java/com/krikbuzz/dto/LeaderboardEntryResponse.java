@@ -15,4 +15,5 @@ public class LeaderboardEntryResponse {
     private String name;
     private long points;
     private long scoredPredictions;
+    private long correctPredictions;
 }

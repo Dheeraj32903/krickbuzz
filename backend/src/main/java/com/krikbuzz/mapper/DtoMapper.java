@@ -1,7 +1,6 @@
 package com.krikbuzz.mapper;
 
 import org.springframework.stereotype.Component;
-
 import com.krikbuzz.dto.BallResponse;
 import com.krikbuzz.dto.ChatResponse;
 import com.krikbuzz.dto.MatchResponse;
@@ -15,23 +14,15 @@ import com.krikbuzz.entity.Prediction;
 import com.krikbuzz.entity.PredictionScore;
 import com.krikbuzz.entity.User;
 import com.krikbuzz.service.ScoreCalculator;
-
 import lombok.RequiredArgsConstructor;
 
-/**
- * Centralizes entity-to-DTO conversion across all services to keep mapping consistent
- * and prevent exposing JPA entity proxies or password hashes in API responses.
- */
 @Component
 @RequiredArgsConstructor
 public class DtoMapper {
-
     private final ScoreCalculator scoreCalculator;
 
     public UserResponse toUserResponse(User user) {
-        if (user == null) {
-            return null;
-        }
+        if (user == null) return null;
         return UserResponse.builder()
                 .id(user.getId())
                 .name(user.getName())
@@ -41,15 +32,12 @@ public class DtoMapper {
     }
 
     public MatchResponse toMatchResponse(Match match, Innings currentInnings, int nextPredictableOver) {
-        if (match == null) {
-            return null;
-        }
+        if (match == null) return null;
         String battingTeam = currentInnings != null ? currentInnings.getBattingTeam() : match.getTeamA();
         String bowlingTeam = currentInnings != null ? currentInnings.getBowlingTeam() : match.getTeamB();
         int runs = currentInnings != null ? currentInnings.getTotalRuns() : 0;
         int wickets = currentInnings != null ? currentInnings.getWickets() : 0;
         int legalBalls = currentInnings != null ? currentInnings.getLegalBalls() : 0;
-
         return MatchResponse.builder()
                 .id(match.getId())
                 .title(match.getTitle())
@@ -59,6 +47,9 @@ public class DtoMapper {
                 .currentInnings(match.getCurrentInnings())
                 .battingTeam(battingTeam)
                 .bowlingTeam(bowlingTeam)
+                .striker(currentInnings != null ? currentInnings.getStrikerName() : null)
+                .nonStriker(currentInnings != null ? currentInnings.getNonStrikerName() : null)
+                .currentBowler(currentInnings != null ? currentInnings.getCurrentBowlerName() : null)
                 .runs(runs)
                 .wickets(wickets)
                 .legalBalls(legalBalls)
@@ -66,6 +57,7 @@ public class DtoMapper {
                 .runRate(scoreCalculator.calculateRunRate(runs, legalBalls))
                 .oversLimit(match.getOversLimit())
                 .targetRuns(match.getTargetRuns())
+                .result(match.getResult())
                 .latestSeq(match.getNextSeq())
                 .currentOverNumber(scoreCalculator.currentOverNumber(legalBalls))
                 .nextPredictableOver(nextPredictableOver)
@@ -74,9 +66,7 @@ public class DtoMapper {
     }
 
     public BallResponse toBallResponse(Ball ball) {
-        if (ball == null) {
-            return null;
-        }
+        if (ball == null) return null;
         int legalBalls = scoreCalculator.parseOversToLegalBalls(ball.getScoreSnapshotOvers());
         return BallResponse.builder()
                 .id(ball.getId())
@@ -93,6 +83,7 @@ public class DtoMapper {
                 .wicket(ball.isWicket())
                 .wicketType(ball.getWicketType())
                 .batsman(ball.getBatsmanName())
+                .nonStriker(ball.getNonStrikerName())
                 .bowler(ball.getBowlerName())
                 .scoreRuns(ball.getScoreSnapshotRuns())
                 .scoreWickets(ball.getScoreSnapshotWickets())
@@ -104,9 +95,7 @@ public class DtoMapper {
     }
 
     public PredictionResponse toPredictionResponse(Prediction prediction, PredictionScore score) {
-        if (prediction == null) {
-            return null;
-        }
+        if (prediction == null) return null;
         return PredictionResponse.builder()
                 .id(prediction.getId())
                 .matchId(prediction.getMatch().getId())
@@ -120,9 +109,7 @@ public class DtoMapper {
     }
 
     public ChatResponse toChatResponse(ChatMessage message) {
-        if (message == null) {
-            return null;
-        }
+        if (message == null) return null;
         return ChatResponse.builder()
                 .id(message.getId())
                 .matchId(message.getMatch().getId())
