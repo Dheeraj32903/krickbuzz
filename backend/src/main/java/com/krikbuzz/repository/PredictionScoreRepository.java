@@ -1,0 +1,19 @@
+package com.krikbuzz.repository;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import com.krikbuzz.entity.PredictionScore;
+
+public interface PredictionScoreRepository extends JpaRepository<PredictionScore, Long> {
+    boolean existsByPredictionId(Long predictionId);
+
+    @Query("SELECT ps.user.id, ps.user.name, SUM(ps.points), COUNT(ps.id) "
+            + "FROM PredictionScore ps WHERE ps.match.id = :matchId "
+            + "GROUP BY ps.user.id, ps.user.name "
+            + "ORDER BY SUM(ps.points) DESC, ps.user.name ASC")
+    List<Object[]> findLeaderboardByMatchId(@Param("matchId") String matchId);
+
+    List<PredictionScore> findByMatchIdAndUserId(String matchId, Long userId);
+}
