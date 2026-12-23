@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildWsUrl } from '../api/client';
 
-export function useMatchSocket(matchId, { onBall, onCommentary, onChat, initialSince = 0 }) {
+export function useMatchSocket(matchId, { onBall, onCommentary, onChat, onMatchReset, initialSince = 0 }) {
   const [status, setStatus] = useState('connecting');
   const lastSeqRef = useRef(initialSince);
   const wsRef = useRef(null);
@@ -9,14 +9,16 @@ export function useMatchSocket(matchId, { onBall, onCommentary, onChat, initialS
   const retryCountRef = useRef(0);
   const retryTimerRef = useRef(null);
 
-  const callbacksRef = useRef({ onBall, onCommentary, onChat });
+  const callbacksRef = useRef({ onBall, onCommentary, onChat, onMatchReset });
   useEffect(() => {
-    callbacksRef.current = { onBall, onCommentary, onChat };
-  }, [onBall, onCommentary, onChat]);
+    callbacksRef.current = { onBall, onCommentary, onChat, onMatchReset };
+  }, [onBall, onCommentary, onChat, onMatchReset]);
 
   const setLastSeq = useCallback((seq) => {
-    if (typeof seq === 'number' && seq > lastSeqRef.current) {
-      lastSeqRef.current = seq;
+    if (typeof seq === 'number' && seq >= 0) {
+      if (seq === 0 || seq > lastSeqRef.current) {
+        lastSeqRef.current = seq;
+      }
     }
   }, []);
 
@@ -47,6 +49,9 @@ export function useMatchSocket(matchId, { onBall, onCommentary, onChat, initialS
           callbacksRef.current.onCommentary?.(msg.data);
         } else if (type === 'chat' && msg.data) {
           callbacksRef.current.onChat?.(msg.data);
+        } else if (type === 'match_reset' && msg.data) {
+          lastSeqRef.current = 0;
+          callbacksRef.current.onMatchReset?.(msg.data);
         }
       } catch {
         // Ignore malformed payloads

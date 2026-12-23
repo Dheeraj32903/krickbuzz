@@ -7,9 +7,9 @@ import SignupPage from './pages/SignupPage';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen text-slate-900 flex flex-col">
       <Navbar />
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 pb-28 lg:pb-10">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/matches/:id" element={<MatchCentrePage />} />
@@ -18,9 +18,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <footer className="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
-        Krikbuzz Live — Real-Time Cricket Match Centre with Groq AI Integration
-      </footer>
     </div>
   );
 }

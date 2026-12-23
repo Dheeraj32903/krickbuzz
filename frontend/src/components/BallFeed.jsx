@@ -1,59 +1,146 @@
+import { useMemo, useState } from 'react';
+
 function getBallTag(ball) {
-  if (ball.wicket) return { label: 'WICKET', cls: 'bg-rose-600 text-white' };
-  if (ball.extraType !== 'NONE') return { label: `${ball.extraType} +${ball.extraRuns}`, cls: 'bg-amber-500/20 text-amber-300 border border-amber-500/40' };
-  if (ball.runsOffBat === 6) return { label: 'SIX', cls: 'bg-pitch-600 text-white' };
-  if (ball.runsOffBat === 4) return { label: 'FOUR', cls: 'bg-sky-600 text-white' };
-  if (ball.runsOffBat === 0) return { label: 'DOT', cls: 'bg-slate-800 text-slate-300' };
-  return { label: `${ball.runsOffBat} RUN${ball.runsOffBat > 1 ? 'S' : ''}`, cls: 'bg-slate-700 text-slate-100' };
+  if (ball.wicket) return { label: 'W', cls: 'bg-rose-600 text-white' };
+  if (ball.extraType !== 'NONE') {
+    const prefix = ball.extraType === 'WIDE' ? 'WD' : ball.extraType === 'NO_BALL' ? 'NB' : 'LB';
+    return { label: `${prefix}${ball.extraRuns > 1 ? '+' + ball.extraRuns : ''}`, cls: 'bg-sky-50 text-sky-700 border border-sky-200' };
+  }
+  if (ball.runsOffBat === 6) return { label: '6', cls: 'bg-orange-600 text-white' };
+  if (ball.runsOffBat === 4) return { label: '4', cls: 'bg-sky-600 text-white' };
+  if (ball.runsOffBat === 0) return { label: '•', cls: 'bg-slate-100 text-slate-500 border border-slate-200' };
+  return { label: String(ball.runsOffBat), cls: 'bg-white text-slate-900 border border-slate-300' };
 }
 
+const FILTERS = [
+  { id: 'all', label: 'All Balls' },
+  { id: 'boundaries', label: '4s & 6s' },
+  { id: 'wickets', label: 'Wickets' },
+];
+
 export default function BallFeed({ balls, loading }) {
-  const ordered = [...balls].sort((a, b) => b.seq - a.seq);
+  const [filter, setFilter] = useState('all');
+
+  const ordered = useMemo(() => {
+    const sorted = [...balls].sort((a, b) => b.seq - a.seq);
+    if (filter === 'boundaries') return sorted.filter((b) => b.runsOffBat === 4 || b.runsOffBat === 6);
+    if (filter === 'wickets') return sorted.filter((b) => b.wicket);
+    return sorted;
+  }, [balls, filter]);
+
+  const overTotals = useMemo(() => {
+    const map = new Map();
+    for (const b of balls) {
+      const key = `${b.innings}-${b.over}`;
+      const cur = map.get(key) || { runs: 0, wickets: 0, legal: 0, score: '' };
+      cur.runs += b.totalRuns || 0;
+      if (b.wicket) cur.wickets += 1;
+      if (b.legal) cur.legal += 1;
+      cur.score = `${b.scoreRuns}/${b.scoreWickets}`;
+      map.set(key, cur);
+    }
+    return map;
+  }, [balls]);
 
   return (
-    <section aria-label="Ball-by-ball commentary feed" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="font-semibold text-base text-white">Ball-by-Ball &amp; AI Commentary</h2>
-        <span className="text-xs text-slate-400">{ordered.length} balls</span>
+    <section
+      aria-label="Ball-by-ball commentary"
+      className="rounded-2xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col"
+    >
+      <div className="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+        <div className="flex items-center gap-1.5" role="group" aria-label="Filter deliveries">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                filter === f.id
+                  ? 'bg-orange-600 text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+          {ordered.length} {ordered.length === 1 ? 'ball' : 'balls'}
+        </span>
       </div>
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-slate-400">Loading match deliveries...</div>
+        <div className="py-14 text-center text-sm text-slate-500">Loading deliveries...</div>
       ) : ordered.length === 0 ? (
-        <div className="py-10 text-center text-sm text-slate-400">No balls bowled yet. Live updates will appear here automatically.</div>
+        <div className="py-14 text-center text-sm text-slate-500">
+          {filter === 'all' ? 'Waiting for first ball...' : 'No matching deliveries yet.'}
+        </div>
       ) : (
-        <ul className="space-y-2.5 max-h-[520px] overflow-y-auto feed-scroll pr-1">
-          {ordered.map((ball) => {
+        <ul className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto feed-scroll">
+          {ordered.map((ball, idx) => {
             const tag = getBallTag(ball);
+            const showOverHeader = filter === 'all' && ball.legal && ball.ballInOver === 6;
+            const overInfo = showOverHeader ? overTotals.get(`${ball.innings}-${ball.over}`) : null;
+            const cleanCommentary =
+              ball.aiCommentary && ball.aiCommentary.trim().length >= 16
+                ? ball.aiCommentary.trim()
+                : null;
+
             return (
-              <li key={ball.seq} className="rounded-xl bg-slate-950/70 border border-slate-800/80 p-3">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-mono font-semibold text-slate-300">
-                      Ov {ball.over}.{ball.ballInOver}
+              <li key={ball.seq}>
+                {showOverHeader && overInfo && (
+                  <div className="px-4 py-1.5 bg-slate-100/90 border-b border-slate-200 flex items-center justify-between text-[11px] font-mono">
+                    <span className="text-slate-600">
+                      END OF OVER <strong className="text-slate-900">{ball.over}</strong> · Inn {ball.innings}
                     </span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-slate-500 font-mono">#{ball.seq}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${tag.cls}`}>
-                      {tag.label}
+                    <span className="text-slate-700">
+                      <strong className="text-orange-700">{overInfo.runs} runs</strong>
+                      {overInfo.wickets > 0 && (
+                        <span className="text-rose-600 ml-1.5">· {overInfo.wickets} wkt</span>
+                      )}
+                      <span className="text-slate-400 ml-2">| {overInfo.score}</span>
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-300 tabular-nums">
-                    {ball.scoreRuns}/{ball.scoreWickets} ({ball.scoreOvers})
-                  </span>
-                </div>
-                <p className="text-sm text-slate-200">
-                  <span className="font-medium text-white">{ball.bowler}</span> to{' '}
-                  <span className="font-medium text-white">{ball.batsman}</span>
-                  {ball.wicket && ball.wicketType ? ` - ${ball.wicketType}!` : ''}
-                </p>
-                {ball.aiCommentary ? (
-                  <p className="mt-1.5 text-xs text-pitch-100/90 bg-pitch-500/10 border border-pitch-500/20 rounded-lg px-2.5 py-1.5">
-                    {ball.aiCommentary}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[11px] text-slate-500 italic">Generating AI commentary...</p>
                 )}
+
+                <div className="px-4 py-3 hover:bg-slate-50 transition">
+                  <div className="flex items-start gap-3">
+                    <div className="w-14 shrink-0 text-center pt-0.5">
+                      <p className="font-mono text-xs font-semibold text-slate-600 tabular-nums">
+                        {ball.over - 1}.{ball.ballInOver}
+                      </p>
+                      <span
+                        className={`mt-1 inline-flex items-center justify-center min-w-[2.1rem] h-6 px-1.5 rounded-lg font-mono text-xs font-extrabold ${tag.cls}`}
+                      >
+                        {tag.text}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm text-slate-900 font-semibold truncate">
+                          {ball.bowler} to {ball.batsman}
+                          {ball.wicket && ball.wicketType && (
+                            <span className="text-rose-600 font-bold">
+                              {' '}· OUT ({ball.wicketType})
+                            </span>
+                          )}
+                        </p>
+                        <span className="font-mono text-xs text-slate-500 shrink-0 tabular-nums">
+                          {ball.scoreRuns}/{ball.scoreWickets}
+                        </span>
+                      </div>
+
+                      {cleanCommentary ? (
+                        <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                          {cleanCommentary}
+                        </p>
+                      ) : idx < 2 ? (
+                        <p className="mt-1 text-[11px] text-slate-400">Generating commentary...</p>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
               </li>
             );
           })}

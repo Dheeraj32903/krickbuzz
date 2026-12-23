@@ -4,12 +4,14 @@ import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useMatchSocket } from '../hooks/useMatchSocket';
 import ScoreboardHeader from '../components/ScoreboardHeader';
+import ScorecardPanel from '../components/ScorecardPanel';
 import BallFeed from '../components/BallFeed';
 import PredictionPanel from '../components/PredictionPanel';
 import LeaderboardPanel from '../components/LeaderboardPanel';
 import ChatPanel from '../components/ChatPanel';
 import AskMatchPanel from '../components/AskMatchPanel';
 import AdminControlBar from '../components/AdminControlBar';
+import FloatingNavBar from '../components/FloatingNavBar';
 
 export default function MatchCentrePage() {
   const { id } = useParams();
@@ -22,6 +24,9 @@ export default function MatchCentrePage() {
   const [chatMessages, setChatMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState('live');
+  const [desktopTab, setDesktopTab] = useState('live');
+  const [railTab, setRailTab] = useState('chat');
 
   const refreshMatch = useCallback(async () => {
     try {
@@ -69,9 +74,7 @@ export default function MatchCentrePage() {
         setMatch(mRes.data);
         const list = Array.isArray(bRes.data?.balls) ? bRes.data.balls : [];
         setBalls(list);
-        if (list.length > 0) {
-          setLastSeq(list[list.length - 1].seq);
-        }
+        if (list.length > 0) setLastSeq(list[list.length - 1].seq);
         setLeaderboard(lRes.data);
         setChatMessages(cRes.data);
       })
@@ -100,12 +103,16 @@ export default function MatchCentrePage() {
         ...prev,
         runs: ball.scoreRuns,
         wickets: ball.scoreWickets,
+        legalBalls: ball.innings === prev.currentInnings && ball.legal ? (prev.legalBalls || 0) + 1 : ball.innings !== prev.currentInnings ? (ball.legal ? 1 : 0) : prev.legalBalls,
         overs: ball.scoreOvers,
         runRate: ball.runRate,
         latestSeq: Math.max(prev.latestSeq, ball.seq),
         currentInnings: ball.innings,
         currentOverNumber: ball.over,
         nextPredictableOver: ball.over + 1,
+        striker: ball.batsman,
+        nonStriker: ball.nonStriker || prev.nonStriker,
+        currentBowler: ball.bowler,
       };
     });
     if (ball.legal && ball.ballInOver === 6) {
@@ -125,20 +132,32 @@ export default function MatchCentrePage() {
     setChatMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
   }, []);
 
+  const handleMatchReset = useCallback((freshMatch) => {
+    if (freshMatch) setMatch(freshMatch);
+    setBalls([]);
+    setChatMessages([]);
+    setMyPredictions([]);
+    setLeaderboard([]);
+  }, []);
+
   const { status: wsStatus, setLastSeq, disconnectForTest, reconnectNow } = useMatchSocket(id, {
     onBall: handleBall,
     onCommentary: handleCommentary,
     onChat: handleChat,
+    onMatchReset: (freshMatch) => {
+      setLastSeq(0);
+      handleMatchReset(freshMatch);
+    },
     initialSince: 0,
   });
 
   if (loading) {
-    return <div className="py-16 text-center text-slate-400">Loading live match centre...</div>;
+    return <div className="py-16 text-center text-sm text-slate-500">Loading match...</div>;
   }
 
   if (error || !match) {
     return (
-      <div role="alert" className="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-6 text-rose-200 text-sm">
+      <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-5 text-rose-700 text-sm">
         {error || 'Match not found.'}
       </div>
     );
@@ -154,22 +173,104 @@ export default function MatchCentrePage() {
         onReconnect={reconnectNow}
       />
 
-      <AdminControlBar match={match} onUpdated={() => { refreshMatch(); refreshLeaderboard(); }} />
+      <AdminControlBar
+        match={match}
+        onUpdated={() => { refreshMatch(); refreshLeaderboard(); }}
+        onReset={(freshMatch) => {
+          setLastSeq(0);
+          handleMatchReset(freshMatch);
+        }}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-4">
-          <BallFeed balls={balls} loading={false} />
+      {/* Mobile / Tablet view: single clean section controlled by curved bottom nav */}
+      <div className="lg:hidden space-y-4 pb-2">
+        {activeTab === 'live' && <BallFeed balls={balls} loading={false} />}
+        {activeTab === 'scorecard' && <ScorecardPanel match={match} balls={balls} />}
+        {activeTab === 'predict' && (
+          <div className="space-y-4">
+            <PredictionPanel
+              match={match}
+              myPredictions={myPredictions}
+              onSubmitted={() => { refreshMyPredictions(); refreshLeaderboard(); }}
+            />
+            <LeaderboardPanel entries={leaderboard} loading={false} />
+          </div>
+        )}
+        {activeTab === 'chat' && <ChatPanel matchId={id} messages={chatMessages} />}
+        {activeTab === 'ask' && <AskMatchPanel matchId={id} />}
+      </div>
+
+      {/* Desktop view: balanced 8/4 layout matching left & right heights */}
+      <div className="hidden lg:grid lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-8 space-y-3">
+          <div className="flex gap-1 border-b border-slate-200">
+            {[
+              { id: 'live', label: 'Commentary' },
+              { id: 'scorecard', label: 'Scorecard' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setDesktopTab(t.id)}
+                className={`px-4 py-2 text-sm font-semibold border-b-2 transition ${
+                  desktopTab === t.id
+                    ? 'border-orange-600 text-orange-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {desktopTab === 'scorecard' ? (
+            <ScorecardPanel match={match} balls={balls} />
+          ) : (
+            <BallFeed balls={balls} loading={false} />
+          )}
         </div>
-        <div className="space-y-4">
+
+        <div className="lg:col-span-4 space-y-4">
           <PredictionPanel
             match={match}
             myPredictions={myPredictions}
             onSubmitted={() => { refreshMyPredictions(); refreshLeaderboard(); }}
           />
-          <LeaderboardPanel entries={leaderboard} loading={false} />
-          <ChatPanel matchId={id} messages={chatMessages} />
           <AskMatchPanel matchId={id} />
+
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              {[
+                { id: 'chat', label: 'Fan Chat' },
+                { id: 'board', label: 'Leaderboard' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setRailTab(t.id)}
+                  className={`py-1.5 px-2.5 rounded-lg text-xs font-semibold transition ${
+                    railTab === t.id
+                      ? 'bg-orange-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {railTab === 'chat' ? (
+              <ChatPanel matchId={id} messages={chatMessages} />
+            ) : (
+              <LeaderboardPanel entries={leaderboard} loading={false} />
+            )}
+          </div>
         </div>
+      </div>
+
+      {/* Floating curved bottom nav ONLY on mobile/tablet */}
+      <div className="lg:hidden">
+        <FloatingNavBar activeTab={activeTab} onChange={setActiveTab} chatCount={chatMessages.length} />
       </div>
     </div>
   );

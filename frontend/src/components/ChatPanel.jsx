@@ -31,56 +31,53 @@ export default function ChatPanel({ matchId, messages }) {
   };
 
   return (
-    <section aria-label="Live fan chat" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col">
+    <section aria-label="Fan chat" className="rounded-2xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 flex flex-col">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-semibold text-base text-white">Fan Chat</h2>
-        <span className="text-[11px] text-slate-400">AI moderated · 5 msgs / 10s</span>
+        <h2 className="font-display text-sm font-semibold text-slate-900">Fan Chat</h2>
       </div>
 
-      <div className="h-56 overflow-y-auto feed-scroll space-y-2 pr-1 mb-3">
+      <div className="h-48 overflow-y-auto feed-scroll space-y-2 pr-1 mb-3">
         {messages.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-8">No messages yet. Start the banter!</p>
-        ) : (
-          messages.map((m) => (
-            <div key={m.id} className="rounded-xl bg-slate-950/70 border border-slate-800/80 px-3 py-2 text-sm">
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="font-semibold text-pitch-500 text-xs">{m.userName}</span>
-                {m.userRole === 'ADMIN' && (
-                  <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-1.5 rounded">ADMIN</span>
-                )}
-              </div>
-              <p className="text-slate-200 break-words">{m.text}</p>
+          <p className="text-xs text-slate-400 text-center py-8">No messages yet.</p>
+        ) : messages.map((m) => (
+          <div key={m.id} className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-sm">
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <span className="font-semibold text-orange-700 text-xs">{m.userName}</span>
+              {m.userRole === 'ADMIN' && (
+                <span className="text-[9px] font-bold text-white bg-orange-600 px-1.5 rounded">ADMIN</span>
+              )}
             </div>
-          ))
-        )}
+            <p className="text-slate-800 break-words">{m.text}</p>
+          </div>
+        ))}
         <div ref={endRef} />
       </div>
 
       {!user ? (
-        <p className="text-xs text-slate-400 text-center py-2">
-          <Link to="/login" className="text-pitch-500 hover:underline font-medium">Log in</Link> to join the fan chat.
+        <p className="text-xs text-slate-500 text-center py-1">
+          <Link to="/login" className="text-orange-600 hover:underline font-medium">Log in</Link> to chat.
         </p>
       ) : (
         <form onSubmit={handleSend} className="flex gap-2">
           <input
             type="text"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => { setText(e.target.value); if (error) setError(null); }}
             maxLength={500}
-            placeholder="Say something about the match..."
+            placeholder="Write a message..."
             aria-label="Chat message"
-            className="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500"
+            className="flex-1 rounded-xl bg-slate-50 border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400"
           />
           <button
             type="submit"
             disabled={sending || !text.trim()}
-            className="px-4 py-2 rounded-xl bg-pitch-600 text-white text-sm font-medium hover:bg-pitch-500 disabled:opacity-50 transition"
+            className="px-4 py-2 rounded-xl bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700 disabled:opacity-50 transition"
           >
-            {sending ? '...' : 'Send'}
+            Send
           </button>
         </form>
       )}
-      {error && <p role="alert" className="mt-2 text-xs text-rose-400">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-rose-600">{error}</p>}
     </section>
   );
 }

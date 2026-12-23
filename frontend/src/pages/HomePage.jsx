@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getApiErrorMessage } from '../api/client';
+import TeamFlag from '../components/TeamFlag';
 
 export default function HomePage() {
   const [matches, setMatches] = useState([]);
@@ -16,57 +17,80 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-stadium-800 to-pitch-700/20 border border-slate-800 p-6 sm:p-10">
-        <span className="inline-block text-xs font-semibold uppercase tracking-widest text-pitch-500 bg-pitch-500/10 border border-pitch-500/30 px-3 py-1 rounded-full mb-3">
-          Live Match Centre
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-          Every ball in under a second, <span className="text-pitch-500">powered by AI</span>
-        </h1>
-        <p className="mt-3 text-slate-300 max-w-2xl text-sm sm:text-base">
-          Real-time WebSocket scoreboards with sequence-based reconnect recovery, over predictions, live fan chat with AI moderation, and data-grounded Ask the Match Q&amp;A.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link to="/matches/demo" className="px-5 py-2.5 rounded-xl bg-pitch-600 text-white font-semibold text-sm hover:bg-pitch-500 transition">
-            Watch Demo Match Live
-          </Link>
-          <Link to="/signup" className="px-5 py-2.5 rounded-xl border border-slate-700 text-slate-200 font-medium text-sm hover:bg-slate-800 transition">
-            Create Fan Account
-          </Link>
+    <div className="space-y-5 max-w-4xl mx-auto">
+      <div className="flex items-end justify-between border-b border-slate-200 pb-3.5">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            Live &amp; Recent Matches
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Real-time ball-by-ball scores, scorecard, predictions, and fan chat.
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section>
-        <h2 className="text-lg font-bold text-white mb-3">Matches</h2>
-        {loading ? (
-          <p className="text-sm text-slate-400">Loading matches...</p>
-        ) : error ? (
-          <p role="alert" className="text-sm text-rose-400">{error}</p>
-        ) : matches.length === 0 ? (
-          <p className="text-sm text-slate-400">No matches available right now.</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {matches.map((m) => (
-              <Link
-                key={m.id}
-                to={`/matches/${m.id}`}
-                className="block rounded-2xl bg-slate-900 border border-slate-800 hover:border-pitch-500/60 p-5 transition"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold text-pitch-500 uppercase">{m.status}</span>
-                  <span className="text-xs text-slate-400">Innings {m.currentInnings}/2</span>
+      {loading ? (
+        <div className="py-12 text-center text-sm text-slate-500">Loading matches...</div>
+      ) : error ? (
+        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      ) : matches.length === 0 ? (
+        <div className="py-12 text-center text-sm text-slate-500">No matches available right now.</div>
+      ) : (
+        <div className="space-y-3">
+          {matches.map((m) => (
+            <Link
+              key={m.id}
+              to={`/matches/${m.id}`}
+              className="block rounded-2xl bg-white border border-slate-200 hover:border-orange-400 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 sm:p-5 transition"
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider ${m.status === 'COMPLETED' ? 'text-slate-500' : 'text-rose-600'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${m.status === 'COMPLETED' ? 'bg-slate-400' : 'bg-rose-500 animate-pulse'}`} />
+                  {m.status} · Innings {m.currentInnings} of 2
+                </span>
+                <span className="font-mono text-xs text-slate-500">{m.oversLimit}-over match</span>
+              </div>
+
+              <p className="font-display text-base font-semibold text-slate-900 mb-3">{m.title}</p>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <TeamFlag team={m.teamA} size="md" />
+                    <span className={`font-medium text-sm ${m.battingTeam === m.teamA ? 'text-slate-900 font-semibold' : 'text-slate-700'}`}>
+                      {m.teamA}
+                    </span>
+                  </div>
+                  <span className={`font-mono text-sm font-bold tabular-nums ${m.battingTeam === m.teamA ? 'text-orange-600' : 'text-slate-400'}`}>
+                    {m.battingTeam === m.teamA ? `${m.runs}/${m.wickets} (${m.overs})` : '—'}
+                  </span>
                 </div>
-                <p className="font-bold text-white">{m.title}</p>
-                <p className="mt-2 text-2xl font-extrabold text-white tabular-nums">
-                  {m.battingTeam} {m.runs}/{m.wickets} <span className="text-base font-medium text-slate-400">({m.overs} ov)</span>
-                </p>
-                <p className="mt-1 text-xs text-slate-400">CRR: {Number(m.runRate || 0).toFixed(2)}</p>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <TeamFlag team={m.teamB} size="md" />
+                    <span className={`font-medium text-sm ${m.battingTeam === m.teamB ? 'text-slate-900 font-semibold' : 'text-slate-700'}`}>
+                      {m.teamB}
+                    </span>
+                  </div>
+                  <span className={`font-mono text-sm font-bold tabular-nums ${m.battingTeam === m.teamB ? 'text-orange-600' : 'text-slate-400'}`}>
+                    {m.battingTeam === m.teamB ? `${m.runs}/${m.wickets} (${m.overs})` : '—'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span className="text-slate-600 font-medium">
+                  {m.result || (m.targetRuns ? `Target: ${m.targetRuns} · CRR ${Number(m.runRate || 0).toFixed(2)}` : `CRR ${Number(m.runRate || 0).toFixed(2)}`)}
+                </span>
+                <span className="text-orange-600 font-semibold">Open match centre →</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
