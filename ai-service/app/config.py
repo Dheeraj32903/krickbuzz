@@ -7,8 +7,11 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     groq_commentary_model: str = "openai/gpt-oss-20b"
-    groq_moderation_model: str = "openai/gpt-oss-20b"
+    groq_moderation_model: str = "openai/gpt-oss-safeguard-20b"
     internal_api_key: str = ""
+    request_timeout_seconds: float = 8.0
+    max_context_bytes: int = 16384
+    moderation_policy_version: str = "v1"
 
 
 settings = Settings()

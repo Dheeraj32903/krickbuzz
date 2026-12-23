@@ -1,4 +1,6 @@
 import json
+from typing import Any
+
 from groq import Groq
 
 from app.config import settings
@@ -32,7 +34,7 @@ class GroqService:
             ],
             temperature=temperature,
             max_tokens=max_tokens,
-            timeout=8.0,
+            timeout=settings.request_timeout_seconds,
         )
         content = completion.choices[0].message.content or ""
         return content.strip()
@@ -42,7 +44,7 @@ class GroqService:
         system_prompt: str,
         user_prompt: str,
         model: str | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         client = self._require_client()
         completion = client.chat.completions.create(
             model=model or settings.groq_moderation_model,
@@ -53,10 +55,13 @@ class GroqService:
             temperature=0.0,
             max_tokens=300,
             response_format={"type": "json_object"},
-            timeout=8.0,
+            timeout=settings.request_timeout_seconds,
         )
         raw = (completion.choices[0].message.content or "").strip()
-        return json.loads(raw)
+        parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            raise ValueError("LLM moderation response is not a JSON object")
+        return parsed
 
 
 groq_service = GroqService()
