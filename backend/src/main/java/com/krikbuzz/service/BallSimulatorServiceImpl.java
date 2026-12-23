@@ -1,5 +1,7 @@
 package com.krikbuzz.service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Random;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +12,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import com.krikbuzz.dto.BallResponse;
+import com.krikbuzz.dto.MatchResponse;
 import com.krikbuzz.entity.Ball;
 import com.krikbuzz.entity.Innings;
 import com.krikbuzz.entity.Match;
@@ -17,8 +20,11 @@ import com.krikbuzz.exception.ConflictException;
 import com.krikbuzz.exception.ResourceNotFoundException;
 import com.krikbuzz.mapper.DtoMapper;
 import com.krikbuzz.repository.BallRepository;
+import com.krikbuzz.repository.ChatMessageRepository;
 import com.krikbuzz.repository.InningsRepository;
 import com.krikbuzz.repository.MatchRepository;
+import com.krikbuzz.repository.PredictionRepository;
+import com.krikbuzz.repository.PredictionScoreRepository;
 import com.krikbuzz.websocket.MatchWebSocketHandler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +53,9 @@ public class BallSimulatorServiceImpl implements BallSimulatorService {
     private final MatchRepository matchRepository;
     private final InningsRepository inningsRepository;
     private final BallRepository ballRepository;
+    private final PredictionRepository predictionRepository;
+    private final PredictionScoreRepository predictionScoreRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final ScoreCalculator scoreCalculator;
     private final PredictionService predictionService;
     private final MatchWebSocketHandler webSocketHandler;
@@ -56,6 +65,11 @@ public class BallSimulatorServiceImpl implements BallSimulatorService {
 
     @Value("${app.simulator.enabled:true}")
     private boolean globalSimulatorEnabled;
+
+    @Value("${app.simulator.demo-auto-reset-seconds:35}")
+    private int demoAutoResetSeconds;
+
+    private volatile Instant demoCompletedAt;
 
     @Override
     @Scheduled(fixedRateString = "${app.simulator.interval-ms:3000}", initialDelay = 3000)
@@ -70,6 +84,28 @@ public class BallSimulatorServiceImpl implements BallSimulatorService {
                 log.error("Simulator tick failed for match={}: {}", match.getId(), ex.getMessage());
             }
         }
+        checkDemoAutoReset();
+    }
+
+    private void checkDemoAutoReset() {
+        if (demoAutoResetSeconds <= 0) return;
+        matchRepository.findById("demo").ifPresent(demo -> {
+            if ("COMPLETED".equalsIgnoreCase(demo.getStatus())) {
+                Instant now = Instant.now();
+                if (demoCompletedAt == null) {
+                    demoCompletedAt = now;
+                    log.info("Demo match completed; auto-resetting in {}s", demoAutoResetSeconds);
+                } else if (Duration.between(demoCompletedAt, now).getSeconds() >= demoAutoResetSeconds) {
+                    try {
+                        transactionTemplate.executeWithoutResult(status -> resetMatch("demo"));
+                    } catch (Exception ex) {
+                        log.error("Auto-reset failed for demo match: {}", ex.getMessage());
+                    }
+                }
+            } else {
+                demoCompletedAt = null;
+            }
+        });
     }
 
     @Override
@@ -232,6 +268,46 @@ public class BallSimulatorServiceImpl implements BallSimulatorService {
         matchRepository.save(match);
     }
 
+    @Override
+    @Transactional
+    public MatchResponse resetMatch(String matchId) {
+        Match match = matchRepository.findByIdForUpdate(matchId)
+                .orElseThrow(() -> new ResourceNotFoundException("Match not found: " + matchId));
+
+        // Clear match-scoped state in FK-safe order while keeping user accounts permanent.
+        predictionScoreRepository.deleteByMatchId(matchId);
+        predictionRepository.deleteByMatchId(matchId);
+        ballRepository.deleteByMatchId(matchId);
+        chatMessageRepository.deleteByMatchId(matchId);
+        inningsRepository.deleteByMatchId(matchId);
+
+        match.setStatus("LIVE");
+        match.setCurrentInnings(1);
+        match.setNextSeq(0L);
+        match.setTargetRuns(null);
+        match.setResult(null);
+        match.setSimEnabled(true);
+        matchRepository.save(match);
+
+        Innings freshInnings = createInnings(match, 1);
+        if ("demo".equals(matchId)) {
+            demoCompletedAt = null;
+        }
+
+        MatchResponse response = dtoMapper.toMatchResponse(match, freshInnings, 1);
+        log.info("Reset match={} to LIVE Innings 1 (fresh chat, predictions, balls)", matchId);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    webSocketHandler.broadcastMatchReset(matchId, response);
+                }
+            });
+        }
+        return response;
+    }
+
     private void ensureCreaseInitialized(Innings innings, List<String> batters, List<String> bowlers) {
         if (innings.getStrikerName() == null || innings.getStrikerName().isBlank()) {
             innings.setStrikerName(batters.get(0));
@@ -282,6 +358,9 @@ public class BallSimulatorServiceImpl implements BallSimulatorService {
             match.setResult("Match Completed");
         }
         matchRepository.save(match);
+        if ("demo".equals(match.getId())) {
+            demoCompletedAt = Instant.now();
+        }
         log.info("Match {} COMPLETED: {}", match.getId(), match.getResult());
     }
 

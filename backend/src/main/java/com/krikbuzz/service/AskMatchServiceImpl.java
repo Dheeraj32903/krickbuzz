@@ -83,7 +83,11 @@ public class AskMatchServiceImpl implements AskMatchService {
                 if (b.getRunsOffBat() == 4 || b.getRunsOffBat() == 6) {
                     boundariesByBatter.merge(b.getBatsmanName(), 1, Integer::sum);
                 }
-                if (b.isWicket()) bowlerWickets.merge(b.getBowlerName(), 1, Integer::sum);
+                // Run-outs are team wickets and do NOT count as bowler wickets in cricket.
+                boolean isRunOut = b.getWicketType() != null && "run out".equalsIgnoreCase(b.getWicketType().trim());
+                if (b.isWicket() && !isRunOut) {
+                    bowlerWickets.merge(b.getBowlerName(), 1, Integer::sum);
+                }
             }
             context.put("batter_runs_this_innings", batterRuns);
             context.put("boundaries_by_batter", boundariesByBatter);

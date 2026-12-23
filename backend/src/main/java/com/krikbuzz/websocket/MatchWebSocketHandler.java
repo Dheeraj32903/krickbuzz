@@ -14,6 +14,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.krikbuzz.dto.BallResponse;
 import com.krikbuzz.dto.ChatResponse;
+import com.krikbuzz.dto.MatchResponse;
 import com.krikbuzz.entity.Ball;
 import com.krikbuzz.mapper.DtoMapper;
 import com.krikbuzz.repository.BallRepository;
@@ -118,6 +119,19 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
 
     public void broadcastChat(String matchId, ChatResponse message) {
         broadcastNonSeqEvent(matchId, "chat", null, message);
+    }
+
+    public void broadcastMatchReset(String matchId, MatchResponse match) {
+        String payload = wrapEvent("match_reset", 0L, match);
+        Set<ClientState> room = matchRooms.get(matchId);
+        if (room == null || room.isEmpty()) return;
+        for (ClientState state : room) {
+            synchronized (state) {
+                state.lastSentSeq = 0L;
+                state.pendingEvents.clear();
+                sendSafe(state, payload);
+            }
+        }
     }
 
     private void broadcastNonSeqEvent(String matchId, String type, Long seq, Object data) {

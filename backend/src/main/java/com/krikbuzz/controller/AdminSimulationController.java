@@ -20,7 +20,7 @@ public class AdminSimulationController {
 
     private final BallSimulatorService ballSimulatorService;
 
-    @Operation(summary = "Control or step the ball simulator (ADMIN only)")
+    @Operation(summary = "Control, step, or reset the ball simulator (ADMIN only)")
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> simulate(
@@ -44,7 +44,8 @@ public class AdminSimulationController {
                 ballSimulatorService.setSimulationEnabled(id, false);
                 result.put("status", "PAUSED");
             }
-            default -> throw new BadRequestException("Unsupported action: " + action + ". Use STEP, START, or PAUSE.");
+            case "RESET" -> result.put("match", ballSimulatorService.resetMatch(id));
+            default -> throw new BadRequestException("Unsupported action: " + action + ". Use STEP, START, PAUSE, or RESET.");
         }
         return ResponseEntity.ok(result);
     }
