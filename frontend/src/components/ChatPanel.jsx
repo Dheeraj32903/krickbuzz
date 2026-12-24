@@ -31,7 +31,7 @@ export default function ChatPanel({ matchId, messages }) {
   };
 
   return (
-    <section aria-label="Fan chat" className="rounded-2xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-4 flex flex-col">
+    <section aria-label="Fan chat" className="rounded-3xl bg-[#fdfbf6]/95 backdrop-blur-md border border-[#e5dec9] shadow-[0_14px_40px_-14px_rgba(30,24,10,0.14)] p-4 flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-display text-sm font-semibold text-slate-900">Fan Chat</h2>
       </div>
@@ -40,11 +40,11 @@ export default function ChatPanel({ matchId, messages }) {
         {messages.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-8">No messages yet.</p>
         ) : messages.map((m) => (
-          <div key={m.id} className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-sm">
+          <div key={m.id} className="rounded-xl bg-[#f6f2e8] border border-[#e5dec9] px-3 py-2 text-sm">
             <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="font-semibold text-orange-700 text-xs">{m.userName}</span>
+              <span className="font-semibold text-amber-700 text-xs">{m.userName}</span>
               {m.userRole === 'ADMIN' && (
-                <span className="text-[9px] font-bold text-white bg-orange-600 px-1.5 rounded">ADMIN</span>
+                <span className="text-[9px] font-bold text-white bg-amber-600 px-1.5 rounded">ADMIN</span>
               )}
             </div>
             <p className="text-slate-800 break-words">{m.text}</p>
@@ -55,7 +55,7 @@ export default function ChatPanel({ matchId, messages }) {
 
       {!user ? (
         <p className="text-xs text-slate-500 text-center py-1">
-          <Link to="/login" className="text-orange-600 hover:underline font-medium">Log in</Link> to chat.
+          <Link to="/login" className="text-amber-600 hover:underline font-medium">Log in</Link> to chat.
         </p>
       ) : (
         <form onSubmit={handleSend} className="flex gap-2">
@@ -66,12 +66,12 @@ export default function ChatPanel({ matchId, messages }) {
             maxLength={500}
             placeholder="Write a message..."
             aria-label="Chat message"
-            className="flex-1 rounded-xl bg-slate-50 border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400"
+            className="flex-1 rounded-xl bg-[#f6f2e8] border border-[#dfd5bd] px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:border-amber-500"
           />
           <button
             type="submit"
             disabled={sending || !text.trim()}
-            className="px-4 py-2 rounded-xl bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700 disabled:opacity-50 transition"
+            className="px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 disabled:opacity-50 transition"
           >
             Send
           </button>

@@ -9,7 +9,7 @@ import BallFeed from '../components/BallFeed';
 import PredictionPanel from '../components/PredictionPanel';
 import LeaderboardPanel from '../components/LeaderboardPanel';
 import ChatPanel from '../components/ChatPanel';
-import AskMatchPanel from '../components/AskMatchPanel';
+import FloatingKrikBot from '../components/FloatingKrikBot';
 import AdminControlBar from '../components/AdminControlBar';
 import FloatingNavBar from '../components/FloatingNavBar';
 
@@ -197,13 +197,12 @@ export default function MatchCentrePage() {
           </div>
         )}
         {activeTab === 'chat' && <ChatPanel matchId={id} messages={chatMessages} />}
-        {activeTab === 'ask' && <AskMatchPanel matchId={id} />}
       </div>
 
       {/* Desktop view: balanced 8/4 layout matching left & right heights */}
       <div className="hidden lg:grid lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-8 space-y-3">
-          <div className="flex gap-1 border-b border-slate-200">
+          <div className="flex gap-1 border-b border-[#e5dec9]">
             {[
               { id: 'live', label: 'Commentary' },
               { id: 'scorecard', label: 'Scorecard' },
@@ -214,7 +213,7 @@ export default function MatchCentrePage() {
                 onClick={() => setDesktopTab(t.id)}
                 className={`px-4 py-2 text-sm font-semibold border-b-2 transition ${
                   desktopTab === t.id
-                    ? 'border-orange-600 text-orange-700'
+                    ? 'border-amber-600 text-amber-700'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
@@ -236,10 +235,9 @@ export default function MatchCentrePage() {
             myPredictions={myPredictions}
             onSubmitted={() => { refreshMyPredictions(); refreshLeaderboard(); }}
           />
-          <AskMatchPanel matchId={id} />
 
           <div className="space-y-2.5">
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="grid grid-cols-2 p-1 rounded-2xl bg-[#fdfbf6]/95 backdrop-blur-md border border-[#e5dec9] shadow-[0_10px_28px_-12px_rgba(30,24,10,0.12)]">
               {[
                 { id: 'chat', label: 'Fan Chat' },
                 { id: 'board', label: 'Leaderboard' },
@@ -250,7 +248,7 @@ export default function MatchCentrePage() {
                   onClick={() => setRailTab(t.id)}
                   className={`py-1.5 px-2.5 rounded-lg text-xs font-semibold transition ${
                     railTab === t.id
-                      ? 'bg-orange-600 text-white shadow-sm'
+                      ? 'bg-amber-600 text-white shadow-sm'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
@@ -272,6 +270,9 @@ export default function MatchCentrePage() {
       <div className="lg:hidden">
         <FloatingNavBar activeTab={activeTab} onChange={setActiveTab} chatCount={chatMessages.length} />
       </div>
+
+      {/* Standalone round floating Krik Bot launcher & chat widget */}
+      <FloatingKrikBot matchId={id} />
     </div>
   );
 }

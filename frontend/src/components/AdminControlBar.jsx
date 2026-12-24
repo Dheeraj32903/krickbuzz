@@ -29,10 +29,10 @@ export default function AdminControlBar({ match, onUpdated, onReset }) {
   return (
     <section
       aria-label="Admin simulator controls"
-      className="rounded-2xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+      className="rounded-3xl bg-[#fdfbf6]/95 backdrop-blur-md border border-[#e5dec9] shadow-[0_14px_40px_-14px_rgba(30,24,10,0.14)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
     >
       <div className="flex items-center gap-2 text-xs text-slate-600">
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200">
+        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
           Admin
         </span>
         <span className="font-mono font-medium text-slate-700">{match.status}</span>
@@ -43,7 +43,7 @@ export default function AdminControlBar({ match, onUpdated, onReset }) {
           type="button"
           disabled={busy || match.status === 'COMPLETED'}
           onClick={() => trigger('STEP')}
-          className="text-xs px-3 py-1.5 rounded-lg bg-orange-600 text-white font-semibold hover:bg-orange-700 disabled:opacity-50 transition"
+          className="text-xs px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700 disabled:opacity-50 transition"
         >
           Next Ball
         </button>
@@ -61,7 +61,7 @@ export default function AdminControlBar({ match, onUpdated, onReset }) {
             type="button"
             disabled={busy || match.status === 'COMPLETED'}
             onClick={() => trigger('START')}
-            className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white font-semibold hover:bg-orange-600 disabled:opacity-50 transition"
+            className="text-xs px-3 py-1.5 rounded-lg bg-amber-500 text-white font-semibold hover:bg-amber-600 disabled:opacity-50 transition"
           >
             Resume
           </button>

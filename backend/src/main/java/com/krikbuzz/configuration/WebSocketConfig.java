@@ -27,6 +27,6 @@ public class WebSocketConfig implements WebSocketConfigurer {
                 .toArray(String[]::new);
 
         registry.addHandler(matchWebSocketHandler, "/ws")
-                .setAllowedOrigins(origins);
+                .setAllowedOriginPatterns(origins);
     }
 }

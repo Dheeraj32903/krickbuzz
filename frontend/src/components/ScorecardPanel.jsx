@@ -98,7 +98,7 @@ export default function ScorecardPanel({ match, balls }) {
               onClick={() => setSelectedInnings(inn)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                 inn === activeInnings
-                  ? 'bg-orange-600 text-white border-orange-600'
+                  ? 'bg-amber-600 text-white border-amber-600'
                   : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
               }`}
             >
@@ -108,8 +108,8 @@ export default function ScorecardPanel({ match, balls }) {
         </div>
       )}
 
-      <section aria-label="Batting scorecard" className="rounded-2xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+      <section aria-label="Batting scorecard" className="rounded-3xl bg-[#fdfbf6]/95 backdrop-blur-md border border-[#e5dec9] shadow-[0_14px_40px_-14px_rgba(30,24,10,0.14)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#e5dec9] bg-[#f6f2e8] flex items-center justify-between">
           <h2 className="font-display text-sm font-semibold text-slate-900">Batting · {card.battingTeam}</h2>
           <span className="font-mono text-xs font-semibold text-slate-700">{card.totalRuns}/{card.wickets} ({card.overs})</span>
         </div>
@@ -135,7 +135,7 @@ export default function ScorecardPanel({ match, balls }) {
                   <tr key={bat.name} className="hover:bg-slate-50">
                     <td className="py-2.5 pl-4 pr-2">
                       <p className="font-semibold text-slate-900 leading-tight">
-                        {bat.name}{isStriker && <span className="ml-0.5 text-orange-600">*</span>}
+                        {bat.name}{isStriker && <span className="ml-0.5 text-amber-600">*</span>}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">{bat.dismissal}</p>
                     </td>
@@ -150,18 +150,18 @@ export default function ScorecardPanel({ match, balls }) {
             </tbody>
           </table>
         </div>
-        <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+        <div className="px-4 py-2 bg-[#f6f2e8] border-t border-[#e5dec9] flex items-center justify-between text-xs text-slate-500">
           <span>Extras</span>
           <span className="font-mono text-slate-800">{card.extrasTotal} {card.extrasDetail ? `(${card.extrasDetail})` : ''}</span>
         </div>
-        <div className="px-4 py-2.5 bg-orange-50/70 border-t border-slate-200 flex items-center justify-between text-xs font-semibold">
+        <div className="px-4 py-2.5 bg-[#fff8e6] border-t border-[#e5dec9] flex items-center justify-between text-xs font-semibold">
           <span className="text-slate-800">Total</span>
-          <span className="font-mono text-orange-700">{card.totalRuns}/{card.wickets} · {card.overs} ov · RR {card.runRate}</span>
+          <span className="font-mono text-amber-700">{card.totalRuns}/{card.wickets} · {card.overs} ov · RR {card.runRate}</span>
         </div>
       </section>
 
-      <section aria-label="Bowling scorecard" className="rounded-2xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
+      <section aria-label="Bowling scorecard" className="rounded-3xl bg-[#fdfbf6]/95 backdrop-blur-md border border-[#e5dec9] shadow-[0_14px_40px_-14px_rgba(30,24,10,0.14)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#e5dec9] bg-[#f6f2e8]">
           <h2 className="font-display text-sm font-semibold text-slate-900">Bowling · {card.bowlingTeam}</h2>
         </div>
         <div className="overflow-x-auto">

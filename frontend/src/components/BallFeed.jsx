@@ -6,7 +6,7 @@ function getBallTag(ball) {
     const prefix = ball.extraType === 'WIDE' ? 'WD' : ball.extraType === 'NO_BALL' ? 'NB' : 'LB';
     return { label: `${prefix}${ball.extraRuns > 1 ? '+' + ball.extraRuns : ''}`, cls: 'bg-sky-50 text-sky-700 border border-sky-200' };
   }
-  if (ball.runsOffBat === 6) return { label: '6', cls: 'bg-orange-600 text-white' };
+  if (ball.runsOffBat === 6) return { label: '6', cls: 'bg-amber-600 text-white' };
   if (ball.runsOffBat === 4) return { label: '4', cls: 'bg-sky-600 text-white' };
   if (ball.runsOffBat === 0) return { label: '•', cls: 'bg-slate-100 text-slate-500 border border-slate-200' };
   return { label: String(ball.runsOffBat), cls: 'bg-white text-slate-900 border border-slate-300' };
@@ -45,9 +45,9 @@ export default function BallFeed({ balls, loading }) {
   return (
     <section
       aria-label="Ball-by-ball commentary"
-      className="rounded-2xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col"
+      className="rounded-3xl bg-[#fdfbf6]/95 backdrop-blur-md border border-[#e5dec9] shadow-[0_14px_40px_-14px_rgba(30,24,10,0.14)] overflow-hidden flex flex-col"
     >
-      <div className="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+      <div className="px-4 py-2.5 border-b border-[#e5dec9] flex flex-wrap items-center justify-between gap-2 bg-[#f6f2e8]">
         <div className="flex items-center gap-1.5" role="group" aria-label="Filter deliveries">
           {FILTERS.map((f) => (
             <button
@@ -56,7 +56,7 @@ export default function BallFeed({ balls, loading }) {
               onClick={() => setFilter(f.id)}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
                 filter === f.id
-                  ? 'bg-orange-600 text-white'
+                  ? 'bg-amber-600 text-white'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
               }`}
             >
@@ -76,7 +76,7 @@ export default function BallFeed({ balls, loading }) {
           {filter === 'all' ? 'Waiting for first ball...' : 'No matching deliveries yet.'}
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto feed-scroll">
+        <ul className="divide-y divide-[#efe8d6] max-h-[680px] overflow-y-auto feed-scroll">
           {ordered.map((ball, idx) => {
             const tag = getBallTag(ball);
             const showOverHeader = filter === 'all' && ball.legal && ball.ballInOver === 6;
@@ -89,12 +89,12 @@ export default function BallFeed({ balls, loading }) {
             return (
               <li key={ball.seq}>
                 {showOverHeader && overInfo && (
-                  <div className="px-4 py-1.5 bg-slate-100/90 border-b border-slate-200 flex items-center justify-between text-[11px] font-mono">
+                  <div className="px-4 py-1.5 bg-[#f2ede0] border-b border-[#e5dec9] flex items-center justify-between text-[11px] font-mono">
                     <span className="text-slate-600">
                       END OF OVER <strong className="text-slate-900">{ball.over}</strong> · Inn {ball.innings}
                     </span>
                     <span className="text-slate-700">
-                      <strong className="text-orange-700">{overInfo.runs} runs</strong>
+                      <strong className="text-amber-700">{overInfo.runs} runs</strong>
                       {overInfo.wickets > 0 && (
                         <span className="text-rose-600 ml-1.5">· {overInfo.wickets} wkt</span>
                       )}
@@ -103,7 +103,7 @@ export default function BallFeed({ balls, loading }) {
                   </div>
                 )}
 
-                <div className="px-4 py-3 hover:bg-slate-50 transition">
+                <div className="px-4 py-3 hover:bg-[#f6f2e8]/65 transition">
                   <div className="flex items-start gap-3">
                     <div className="w-14 shrink-0 text-center pt-0.5">
                       <p className="font-mono text-xs font-semibold text-slate-600 tabular-nums">
