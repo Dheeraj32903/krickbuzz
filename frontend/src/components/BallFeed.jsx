@@ -156,10 +156,7 @@ export default function BallFeed({ balls, loading }) {
                       </div>
 
                       {cleanCommentary ? (
-                        <div className="mt-1.5 rounded-lg bg-[#fff8e6] border border-amber-200/90 border-l-[3px] border-l-amber-500 px-2.5 py-1.5 flex items-start gap-2">
-                          <span className="shrink-0 mt-0.5 inline-flex items-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white leading-none shadow-2xs">
-                            AI
-                          </span>
+                        <div className="mt-1.5 rounded-lg bg-[#fff8e6] border border-amber-200/90 border-l-[3px] border-l-amber-500 px-2.5 py-1.5">
                           <p className="text-xs font-medium text-slate-800 leading-relaxed">
                             {cleanCommentary}
                           </p>
