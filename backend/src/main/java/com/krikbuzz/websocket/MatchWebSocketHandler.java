@@ -39,6 +39,7 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
         volatile boolean replaying = true;
         volatile long lastSentSeq;
         final Queue<QueuedEvent> pendingEvents = new ConcurrentLinkedQueue<>();
+        final Queue<String> pendingNonSeqEvents = new ConcurrentLinkedQueue<>();
 
         ClientState(WebSocketSession session, String matchId, long since) {
             this.session = session;
@@ -73,6 +74,10 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
                         sendSafe(state, queued.payload());
                         state.lastSentSeq = queued.seq();
                     }
+                }
+                String nonSeqPayload;
+                while ((nonSeqPayload = state.pendingNonSeqEvents.poll()) != null) {
+                    sendSafe(state, nonSeqPayload);
                 }
                 state.replaying = false;
             }
@@ -129,6 +134,7 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
             synchronized (state) {
                 state.lastSentSeq = 0L;
                 state.pendingEvents.clear();
+                state.pendingNonSeqEvents.clear();
                 sendSafe(state, payload);
             }
         }
@@ -140,7 +146,9 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
         if (room == null || room.isEmpty()) return;
         for (ClientState state : room) {
             synchronized (state) {
-                if (!state.replaying) {
+                if (state.replaying) {
+                    state.pendingNonSeqEvents.add(payload);
+                } else {
                     sendSafe(state, payload);
                 }
             }
