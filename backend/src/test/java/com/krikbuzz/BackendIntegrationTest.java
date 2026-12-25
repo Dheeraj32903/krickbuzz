@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,7 +25,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.krikbuzz.dto.LoginRequest;
 import com.krikbuzz.dto.SignupRequest;
+import com.krikbuzz.entity.User;
 import com.krikbuzz.exception.ServiceUnavailableException;
+import com.krikbuzz.repository.UserRepository;
 import com.krikbuzz.service.AiClientService;
 
 @SpringBootTest
@@ -38,6 +41,12 @@ class BackendIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @MockitoBean
     private AiClientService aiClientService;
@@ -88,7 +97,14 @@ class BackendIntegrationTest {
                         .header("Authorization", "Bearer " + fanToken))
                 .andExpect(status().isForbidden());
 
-        // Seeded ADMIN login -> 200
+        // Create test ADMIN directly in test DB and log in -> 200
+        userRepository.save(User.builder()
+                .name("Test Admin")
+                .email("admin@krikbuzz.test")
+                .passwordHash(passwordEncoder.encode("AdminPass123!"))
+                .role("ADMIN")
+                .build());
+
         LoginRequest adminLogin = LoginRequest.builder()
                 .email("admin@krikbuzz.test")
                 .password("AdminPass123!")
