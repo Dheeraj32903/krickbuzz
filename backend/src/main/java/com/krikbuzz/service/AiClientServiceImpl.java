@@ -1,4 +1,3 @@
-package com.krikbuzz.service;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,12 +31,6 @@ public class AiClientServiceImpl implements AiClientService {
     @Async("commentaryExecutor")
     public void generateAndSaveCommentaryAsync(
             String matchId, long seq, BallResponse ball, String battingTeam, String bowlingTeam) {
-        boolean isKeyEvent = ball.isWicket()
-                || ball.getRunsOffBat() >= 4
-                || (ball.isLegal() && ball.getBallInOver() == 6);
-        if (!isKeyEvent) {
-            return;
-        }
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("batting_team", battingTeam);

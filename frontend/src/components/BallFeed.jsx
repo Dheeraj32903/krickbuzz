@@ -161,7 +161,7 @@ export default function BallFeed({ balls, loading }) {
                             {cleanCommentary}
                           </p>
                         </div>
-                      ) : idx < 2 && isKeyEvent ? (
+                      ) : idx < 2 ? (
                         <p className="mt-1 text-[11px] text-amber-700/80 flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                           Generating AI commentary...

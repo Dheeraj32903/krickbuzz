@@ -116,6 +116,7 @@ def generate_commentary(req: CommentaryRequest):
             model=settings.groq_commentary_model,
             max_tokens=300,
             temperature=0.4,
+            purpose="commentary",
         )
         return CommentaryResponse(commentary=_clean_and_validate_commentary(raw))
     except HTTPException:
@@ -143,6 +144,7 @@ def moderate_chat(req: ModerationRequest):
             MODERATION_SYSTEM_PROMPT,
             f"<user_message>\n{req.text}\n</user_message>",
             model=settings.groq_moderation_model,
+            purpose="moderation",
         )
         return _parse_strict_moderation(result)
     except HTTPException:
@@ -178,6 +180,7 @@ def ask_match(req: AskRequest):
             model=settings.groq_model,
             max_tokens=500,
             temperature=0.1,
+            purpose="ask",
         )
         if not answer:
             raise HTTPException(status_code=502, detail="Empty answer from AI provider")

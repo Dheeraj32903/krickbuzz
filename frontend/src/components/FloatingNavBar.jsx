@@ -6,13 +6,20 @@ const TABS = [
     label: 'Live',
     icon: (active) =>
       active ? (
-        <svg className="w-[21px] h-[21px] text-amber-600" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" />
-          <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" />
+        <svg className="w-[21px] h-[21px] text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+          <path d="M8.5 15.5a5 5 0 010-7" />
+          <path d="M15.5 8.5a5 5 0 010 7" />
+          <path d="M5.6 18.4a9 9 0 010-12.8" />
+          <path d="M18.4 5.6a9 9 0 010 12.8" />
         </svg>
       ) : (
-        <svg className="w-[21px] h-[21px] text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6a.5.5 0 00-.5-.5h-4a.5.5 0 00-.5.5v6H4a1 1 0 01-1-1v-9.5z" />
+        <svg className="w-[21px] h-[21px] text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.65} strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+          <path d="M8.5 15.5a5 5 0 010-7" />
+          <path d="M15.5 8.5a5 5 0 010 7" />
+          <path d="M5.6 18.4a9 9 0 010-12.8" />
+          <path d="M18.4 5.6a9 9 0 010 12.8" />
         </svg>
       ),
   },
