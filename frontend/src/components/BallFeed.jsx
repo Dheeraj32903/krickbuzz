@@ -93,6 +93,15 @@ export default function BallFeed({ balls, loading }) {
                 ? ball.aiCommentary.trim()
                 : null;
 
+            const isKeyEvent = ball.wicket || ball.runsOffBat >= 4 || (ball.legal && ball.ballInOver === 6);
+            const fallbackSummary = ball.wicket
+              ? `Wicket! ${ball.wicketType || 'OUT'}.`
+              : ball.extraType !== 'NONE'
+              ? `${ball.extraType.replace('_', ' ')}${ball.extraRuns > 0 ? ` (${ball.extraRuns})` : ''}.`
+              : ball.runsOffBat === 0
+              ? 'No run.'
+              : `${ball.runsOffBat} ${ball.runsOffBat === 1 ? 'run' : 'runs'}.`;
+
             return (
               <li key={ball.seq}>
                 {showOverHeader && overInfo && (
@@ -142,9 +151,11 @@ export default function BallFeed({ balls, loading }) {
                         <p className="mt-1 text-xs text-slate-600 leading-relaxed">
                           {cleanCommentary}
                         </p>
-                      ) : idx < 2 ? (
+                      ) : idx < 2 && isKeyEvent ? (
                         <p className="mt-1 text-[11px] text-slate-400">Generating commentary...</p>
-                      ) : null}
+                      ) : (
+                        <p className="mt-1 text-xs text-slate-500">{fallbackSummary}</p>
+                      )}
                     </div>
                   </div>
                 </div>

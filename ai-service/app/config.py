@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_fallback_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
-    groq_commentary_model: str = "openai/gpt-oss-20b"
+    groq_commentary_model: str = "qwen/qwen3.8-27b"
     groq_moderation_model: str = "openai/gpt-oss-safeguard-20b"
     internal_api_key: str = ""
     request_timeout_seconds: float = 8.0
