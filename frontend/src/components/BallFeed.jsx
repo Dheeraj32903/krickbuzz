@@ -119,7 +119,15 @@ export default function BallFeed({ balls, loading }) {
                   </div>
                 )}
 
-                <div className="px-4 py-3 hover:bg-[#f6f2e8]/65 transition">
+                <div
+                  className={`px-4 py-3 transition ${
+                    ball.wicket
+                      ? 'bg-rose-50/55 hover:bg-rose-50/80'
+                      : cleanCommentary
+                      ? 'bg-[#fffaf0]/80 hover:bg-[#fff6e3]/90'
+                      : 'hover:bg-[#f6f2e8]/65'
+                  }`}
+                >
                   <div className="flex items-start gap-3">
                     <div className="w-14 shrink-0 text-center pt-0.5">
                       <p className="font-mono text-xs font-semibold text-slate-600 tabular-nums">
@@ -134,11 +142,11 @@ export default function BallFeed({ balls, loading }) {
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm text-slate-900 font-semibold truncate">
+                        <p className="text-sm text-slate-900 font-semibold leading-snug">
                           {ball.bowler} to {ball.batsman}
                           {ball.wicket && ball.wicketType && (
-                            <span className="text-rose-600 font-bold">
-                              {' '}· OUT ({ball.wicketType})
+                            <span className="ml-1.5 inline-block text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 align-middle">
+                              OUT · {ball.wicketType}
                             </span>
                           )}
                         </p>
@@ -148,11 +156,19 @@ export default function BallFeed({ balls, loading }) {
                       </div>
 
                       {cleanCommentary ? (
-                        <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                          {cleanCommentary}
-                        </p>
+                        <div className="mt-1.5 rounded-lg bg-[#fff8e6] border border-amber-200/90 border-l-[3px] border-l-amber-500 px-2.5 py-1.5 flex items-start gap-2">
+                          <span className="shrink-0 mt-0.5 inline-flex items-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white leading-none shadow-2xs">
+                            AI
+                          </span>
+                          <p className="text-xs font-medium text-slate-800 leading-relaxed">
+                            {cleanCommentary}
+                          </p>
+                        </div>
                       ) : idx < 2 && isKeyEvent ? (
-                        <p className="mt-1 text-[11px] text-slate-400">Generating commentary...</p>
+                        <p className="mt-1 text-[11px] text-amber-700/80 flex items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                          Generating AI commentary...
+                        </p>
                       ) : (
                         <p className="mt-1 text-xs text-slate-500">{fallbackSummary}</p>
                       )}
