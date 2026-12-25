@@ -119,7 +119,7 @@ export default function BallFeed({ balls, loading }) {
                       <span
                         className={`mt-1 inline-flex items-center justify-center min-w-[2.1rem] h-6 px-1.5 rounded-lg font-mono text-xs font-extrabold ${tag.cls}`}
                       >
-                        {tag.text}
+                        {tag.label}
                       </span>
                     </div>
 
