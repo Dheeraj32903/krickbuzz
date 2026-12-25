@@ -3,7 +3,14 @@ import { useMemo, useState } from 'react';
 function getBallTag(ball) {
   if (ball.wicket) return { label: 'W', cls: 'bg-rose-600 text-white' };
   if (ball.extraType !== 'NONE') {
-    const prefix = ball.extraType === 'WIDE' ? 'WD' : ball.extraType === 'NO_BALL' ? 'NB' : 'LB';
+    const prefix =
+      ball.extraType === 'WIDE'
+        ? 'WD'
+        : ball.extraType === 'NO_BALL'
+        ? 'NB'
+        : ball.extraType === 'BYE'
+        ? 'B'
+        : 'LB';
     return { label: `${prefix}${ball.extraRuns > 1 ? '+' + ball.extraRuns : ''}`, cls: 'bg-sky-50 text-sky-700 border border-sky-200' };
   }
   if (ball.runsOffBat === 6) return { label: '6', cls: 'bg-amber-600 text-white' };

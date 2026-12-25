@@ -42,7 +42,7 @@ export default function HomePage() {
 
   const handleEnterMatch = (matchId) => {
     if (!user) {
-      navigate('/login');
+      navigate('/login', { state: { from: `/matches/${matchId}` } });
       return;
     }
     navigate(`/matches/${matchId}`);
@@ -223,7 +223,7 @@ export default function HomePage() {
         </div>
       )}
 
-      <FloatingKrikBot matchId="demo" hasBottomNav={false} />
+      <FloatingKrikBot matchId={matches[0]?.id || 'demo'} hasBottomNav={false} />
     </div>
   );
 }

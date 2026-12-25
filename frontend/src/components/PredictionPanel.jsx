@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -9,16 +9,26 @@ const BUCKETS = [
   { id: '11+', label: '11+', hint: 'Big over' },
 ];
 
-export default function PredictionPanel({ match, myPredictions, onSubmitted }) {
+export default function PredictionPanel({ match, myPredictions, onSubmitted, onSyncState }) {
   const { user } = useAuth();
-  const [submitting, setSubmitting] = useState(false);
+  const [pending, setPending] = useState(null);
   const [error, setError] = useState(null);
+  const inFlightRef = useRef(false);
 
   const targetOver = match.nextPredictableOver;
   const targetInnings = match.currentInnings;
+  const overOutOfRange =
+    !targetOver ||
+    targetOver < 1 ||
+    (typeof match.oversLimit === 'number' && match.oversLimit > 0 && targetOver > match.oversLimit);
   const alreadyPredicted = myPredictions.find(
     (p) => p.innings === targetInnings && p.over === targetOver
   );
+  const pendingBucket =
+    pending && pending.innings === targetInnings && pending.over === targetOver
+      ? pending.bucket
+      : null;
+  const isLocked = Boolean(alreadyPredicted) || Boolean(pendingBucket) || overOutOfRange;
 
   // Clear error automatically when the match moves to a new predictable over.
   useEffect(() => {
@@ -26,19 +36,26 @@ export default function PredictionPanel({ match, myPredictions, onSubmitted }) {
   }, [targetInnings, targetOver]);
 
   const submit = async (bucket) => {
+    if (!user || overOutOfRange || alreadyPredicted || inFlightRef.current) return;
+    inFlightRef.current = true;
     setError(null);
-    setSubmitting(true);
+    setPending({ innings: targetInnings, over: targetOver, bucket });
     try {
-      await api.post(`/api/matches/${match.id}/predictions`, {
+      const res = await api.post(`/api/matches/${match.id}/predictions`, {
         innings: targetInnings,
         over: targetOver,
         bucket,
       });
-      onSubmitted?.();
+      await onSubmitted?.(res.data);
     } catch (err) {
       setError(getApiErrorMessage(err));
+      const status = err?.response?.status;
+      if (status === 400 || status === 409) {
+        onSyncState?.();
+      }
     } finally {
-      setSubmitting(false);
+      inFlightRef.current = false;
+      setPending(null);
     }
   };
 
@@ -49,10 +66,10 @@ export default function PredictionPanel({ match, myPredictions, onSubmitted }) {
     >
       <div className="flex items-center justify-between gap-2 mb-1">
         <h2 className="font-display text-sm font-semibold text-slate-900">
-          {match.status === 'COMPLETED' ? 'Predictions' : `Predict Over ${targetOver}`}
+          {match.status === 'COMPLETED' || overOutOfRange ? 'Predictions' : `Predict Over ${targetOver}`}
         </h2>
         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-          {match.status === 'COMPLETED' ? 'Closed' : `Inn ${targetInnings}`}
+          {match.status === 'COMPLETED' ? 'Closed' : overOutOfRange ? 'Locked' : `Inn ${targetInnings}`}
         </span>
       </div>
 
@@ -62,10 +79,18 @@ export default function PredictionPanel({ match, myPredictions, onSubmitted }) {
         </p>
       ) : match.status === 'COMPLETED' ? (
         <p className="text-xs text-slate-500 py-1.5">Match finished — final scores below.</p>
+      ) : overOutOfRange ? (
+        <p className="text-xs text-slate-500 py-1.5">
+          {targetInnings === 1
+            ? 'Final over of innings 1 in progress — next innings opens shortly.'
+            : 'Final over in progress — predictions closed.'}
+        </p>
       ) : (
         <>
           <p className="text-[11px] text-slate-500 mb-3">
-            {alreadyPredicted
+            {pendingBucket
+              ? `Saving your pick for Over ${targetOver}...`
+              : alreadyPredicted
               ? `Locked in — points post when Over ${targetOver} ends.`
               : 'Exact bucket = 10 pts · Adjacent = 3 pts'}
           </p>
@@ -73,27 +98,30 @@ export default function PredictionPanel({ match, myPredictions, onSubmitted }) {
           <div className="grid grid-cols-3 gap-2">
             {BUCKETS.map((b) => {
               const selected = alreadyPredicted?.bucket === b.id;
+              const isSaving = !selected && pendingBucket === b.id;
+              const active = selected || isSaving;
               return (
                 <button
                   key={b.id}
                   type="button"
-                  disabled={submitting || Boolean(alreadyPredicted)}
+                  disabled={isLocked}
+                  aria-busy={isSaving}
                   onClick={() => submit(b.id)}
-                  className={`py-2.5 px-1 rounded-xl border transition flex flex-col items-center justify-center ${
-                    selected
+                  className={`py-2.5 px-1 rounded-xl border transition touch-manipulation flex flex-col items-center justify-center ${
+                    active
                       ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
-                      : alreadyPredicted
+                      : isLocked
                       ? 'bg-[#f6f2e8] text-slate-300 border-[#e5dec9] cursor-not-allowed'
-                      : 'bg-[#f6f2e8] text-slate-900 border-[#e5dec9] hover:border-amber-500 hover:bg-[#fff8e6] hover:text-amber-700 active:scale-95'
+                      : 'bg-[#f6f2e8] text-slate-900 border-[#e5dec9] [@media(hover:hover)]:hover:border-amber-500 [@media(hover:hover)]:hover:bg-[#fff8e6] [@media(hover:hover)]:hover:text-amber-700 active:scale-95 active:bg-amber-600 active:text-white active:border-amber-600'
                   }`}
                 >
                   <span className="font-mono text-sm font-bold leading-none">{b.label}</span>
                   <span
                     className={`text-[10px] mt-1 leading-none ${
-                      selected ? 'text-amber-100' : alreadyPredicted ? 'text-slate-300' : 'text-slate-500'
+                      active ? 'text-amber-100' : isLocked ? 'text-slate-300' : 'text-slate-500'
                     }`}
                   >
-                    {selected ? 'Selected' : b.hint}
+                    {selected ? 'Selected' : isSaving ? 'Saving...' : b.hint}
                   </span>
                 </button>
               );
@@ -114,7 +142,7 @@ export default function PredictionPanel({ match, myPredictions, onSubmitted }) {
             Your Picks
           </p>
           <ul className="space-y-1.5 max-h-36 overflow-y-auto feed-scroll">
-            {myPredictions.slice(0, 5).map((p) => {
+            {myPredictions.map((p) => {
               const scored = p.points !== null;
               const badgeCls = !scored
                 ? 'bg-slate-100 text-slate-500 border-slate-200'
@@ -131,7 +159,7 @@ export default function PredictionPanel({ match, myPredictions, onSubmitted }) {
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono font-semibold text-slate-900">
-                      Ov {p.over}
+                      Inn {p.innings} · Ov {p.over}
                     </span>
                     <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
                       {p.bucket}

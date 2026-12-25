@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getApiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function SignupPage() {
   const { signup } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from || '/matches/demo';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,7 +20,7 @@ export default function SignupPage() {
     setSubmitting(true);
     try {
       await signup(name, email, password);
-      navigate('/matches/demo');
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err));
     } finally {

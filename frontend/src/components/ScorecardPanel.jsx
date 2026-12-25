@@ -11,6 +11,7 @@ function computeInningsCard(balls, inningsNum, match) {
   let wides = 0;
   let noBalls = 0;
   let byes = 0;
+  let legByes = 0;
   let totalRuns = 0;
   let wickets = 0;
   let legalBalls = 0;
@@ -23,7 +24,8 @@ function computeInningsCard(balls, inningsNum, match) {
       extrasTotal += b.extraRuns;
       if (b.extraType === 'WIDE') wides += b.extraRuns;
       else if (b.extraType === 'NO_BALL') noBalls += b.extraRuns;
-      else byes += b.extraRuns;
+      else if (b.extraType === 'BYE') byes += b.extraRuns;
+      else legByes += b.extraRuns;
     }
 
     if (!battersMap.has(b.batsman)) {
@@ -36,7 +38,8 @@ function computeInningsCard(balls, inningsNum, match) {
     if (b.runsOffBat === 6) bat.sixes += 1;
     if (b.wicket) {
       bat.out = true;
-      bat.dismissal = `${(b.wicketType || 'out').toLowerCase()} b ${b.bowler}`;
+      const wType = (b.wicketType || 'out').toLowerCase();
+      bat.dismissal = wType === 'run out' ? 'run out' : `${wType} b ${b.bowler}`;
     }
 
     if (b.nonStriker && !battersMap.has(b.nonStriker)) {
@@ -66,7 +69,12 @@ function computeInningsCard(balls, inningsNum, match) {
     overs,
     runRate,
     extrasTotal,
-    extrasDetail: [wides ? `wd ${wides}` : '', noBalls ? `nb ${noBalls}` : '', byes ? `lb ${byes}` : '']
+    extrasDetail: [
+      wides ? `wd ${wides}` : '',
+      noBalls ? `nb ${noBalls}` : '',
+      byes ? `b ${byes}` : '',
+      legByes ? `lb ${legByes}` : '',
+    ]
       .filter(Boolean)
       .join(', '),
     batters: Array.from(battersMap.values()),

@@ -54,3 +54,4 @@ public class SeedConfig implements CommandLineRunner {
         log.info("Seeded permanent demo match with id='demo'");
     }
 }
+

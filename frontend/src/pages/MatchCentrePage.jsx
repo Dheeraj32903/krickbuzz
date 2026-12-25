@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +27,8 @@ export default function MatchCentrePage() {
   const [activeTab, setActiveTab] = useState('live');
   const [desktopTab, setDesktopTab] = useState('live');
   const [railTab, setRailTab] = useState('chat');
+  const matchRef = useRef(null);
+  matchRef.current = match;
 
   const refreshMatch = useCallback(async () => {
     try {
@@ -88,22 +90,52 @@ export default function MatchCentrePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  const handlePredictionSubmitted = useCallback((savedPrediction) => {
+    if (savedPrediction && savedPrediction.id != null) {
+      setMyPredictions((prev) => {
+        const exists = prev.some(
+          (p) =>
+            p.id === savedPrediction.id ||
+            (p.innings === savedPrediction.innings && p.over === savedPrediction.over)
+        );
+        if (exists) {
+          return prev.map((p) =>
+            p.innings === savedPrediction.innings && p.over === savedPrediction.over
+              ? savedPrediction
+              : p
+          );
+        }
+        return [savedPrediction, ...prev];
+      });
+    }
+    refreshMyPredictions();
+    refreshLeaderboard();
+  }, [refreshMyPredictions, refreshLeaderboard]);
+
+  const handlePredictionSync = useCallback(() => {
+    refreshMatch();
+    refreshMyPredictions();
+  }, [refreshMatch, refreshMyPredictions]);
+
   useEffect(() => {
     refreshMyPredictions();
   }, [refreshMyPredictions]);
 
   const handleBall = useCallback((ball) => {
+    const prevMatch = matchRef.current;
     setBalls((prev) => {
       if (prev.some((b) => b.seq === ball.seq)) return prev;
       return [...prev, ball].sort((a, b) => a.seq - b.seq);
     });
     setMatch((prev) => {
       if (!prev) return prev;
+      const [ovStr = '0', ballStr = '0'] = String(ball.scoreOvers || '0.0').split('.');
+      const parsedLegalBalls = Number(ovStr) * 6 + Number(ballStr);
       return {
         ...prev,
         runs: ball.scoreRuns,
         wickets: ball.scoreWickets,
-        legalBalls: ball.innings === prev.currentInnings && ball.legal ? (prev.legalBalls || 0) + 1 : ball.innings !== prev.currentInnings ? (ball.legal ? 1 : 0) : prev.legalBalls,
+        legalBalls: Number.isFinite(parsedLegalBalls) ? parsedLegalBalls : prev.legalBalls,
         overs: ball.scoreOvers,
         runRate: ball.runRate,
         latestSeq: Math.max(prev.latestSeq, ball.seq),
@@ -115,7 +147,13 @@ export default function MatchCentrePage() {
         currentBowler: ball.bowler,
       };
     });
-    if (ball.legal && ball.ballInOver === 6) {
+    const overEnded = ball.legal && ball.ballInOver === 6;
+    const allOut = ball.scoreWickets >= 10;
+    const targetChased =
+      prevMatch?.currentInnings === 2 &&
+      prevMatch?.targetRuns != null &&
+      ball.scoreRuns >= prevMatch.targetRuns;
+    if (overEnded || allOut || targetChased) {
       refreshLeaderboard();
       refreshMyPredictions();
       refreshMatch();
@@ -140,7 +178,7 @@ export default function MatchCentrePage() {
     setLeaderboard([]);
   }, []);
 
-  const { status: wsStatus, setLastSeq, disconnectForTest, reconnectNow } = useMatchSocket(id, {
+  const { status: wsStatus, setLastSeq, reconnectNow } = useMatchSocket(id, {
     onBall: handleBall,
     onCommentary: handleCommentary,
     onChat: handleChat,
@@ -169,7 +207,6 @@ export default function MatchCentrePage() {
         match={match}
         balls={balls}
         wsStatus={wsStatus}
-        onDisconnect={disconnectForTest}
         onReconnect={reconnectNow}
       />
 
@@ -191,7 +228,8 @@ export default function MatchCentrePage() {
             <PredictionPanel
               match={match}
               myPredictions={myPredictions}
-              onSubmitted={() => { refreshMyPredictions(); refreshLeaderboard(); }}
+              onSubmitted={handlePredictionSubmitted}
+              onSyncState={handlePredictionSync}
             />
             <LeaderboardPanel entries={leaderboard} loading={false} />
           </div>
@@ -233,7 +271,8 @@ export default function MatchCentrePage() {
           <PredictionPanel
             match={match}
             myPredictions={myPredictions}
-            onSubmitted={() => { refreshMyPredictions(); refreshLeaderboard(); }}
+            onSubmitted={handlePredictionSubmitted}
+            onSyncState={handlePredictionSync}
           />
 
           <div className="space-y-2.5">

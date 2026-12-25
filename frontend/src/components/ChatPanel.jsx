@@ -8,10 +8,13 @@ export default function ChatPanel({ matchId, messages }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
-  const endRef = useRef(null);
+  const listRef = useRef(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = listRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages.length]);
 
   const handleSend = async (e) => {
@@ -36,7 +39,7 @@ export default function ChatPanel({ matchId, messages }) {
         <h2 className="font-display text-sm font-semibold text-slate-900">Fan Chat</h2>
       </div>
 
-      <div className="h-48 overflow-y-auto feed-scroll space-y-2 pr-1 mb-3">
+      <div ref={listRef} className="h-48 overflow-y-auto feed-scroll space-y-2 pr-1 mb-3">
         {messages.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-8">No messages yet.</p>
         ) : messages.map((m) => (
@@ -50,7 +53,6 @@ export default function ChatPanel({ matchId, messages }) {
             <p className="text-slate-800 break-words">{m.text}</p>
           </div>
         ))}
-        <div ref={endRef} />
       </div>
 
       {!user ? (

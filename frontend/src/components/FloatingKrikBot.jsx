@@ -37,6 +37,26 @@ export default function FloatingKrikBot({ matchId, hasBottomNav = true }) {
   const endRef = useRef(null);
   const inputRef = useRef(null);
   const streamTimerRef = useRef(null);
+  const sessionGenRef = useRef(0);
+
+  useEffect(() => {
+    sessionGenRef.current += 1;
+    if (streamTimerRef.current) {
+      clearInterval(streamTimerRef.current);
+      streamTimerRef.current = null;
+    }
+    setMessages([
+      {
+        id: 'welcome',
+        role: 'bot',
+        text: 'Hi! Ask me anything about live scores, top scorers, run rate, wickets, or the target.',
+        streaming: false,
+      },
+    ]);
+    setQuestion('');
+    setLoading(false);
+    setError(null);
+  }, [user?.id, matchId]);
 
   useEffect(() => {
     if (open) {
@@ -91,15 +111,18 @@ export default function FloatingKrikBot({ matchId, hasBottomNav = true }) {
   const askQuestion = async (rawQuestion) => {
     const q = rawQuestion.trim();
     if (!q || loading) return;
+    const gen = sessionGenRef.current;
     setError(null);
     setQuestion('');
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: q }]);
     setLoading(true);
     try {
       const res = await api.post(`/api/matches/${matchId}/ask`, { question: q });
+      if (gen !== sessionGenRef.current) return;
       setLoading(false);
       streamBotReply(res.data.answer || 'No answer available right now.');
     } catch (err) {
+      if (gen !== sessionGenRef.current) return;
       setLoading(false);
       setError(getApiErrorMessage(err));
     }
@@ -111,9 +134,14 @@ export default function FloatingKrikBot({ matchId, hasBottomNav = true }) {
   };
 
   const handleCopy = (id, text) => {
-    navigator.clipboard?.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500);
+    if (!navigator.clipboard?.writeText) return;
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setCopiedId(id);
+        setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1500);
+      })
+      .catch(() => {});
   };
 
   return (

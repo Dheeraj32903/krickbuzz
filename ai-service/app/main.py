@@ -46,8 +46,8 @@ def _clean_and_validate_commentary(raw: str) -> str:
     cleaned = re.sub(r"\s+", " ", (raw or "").strip()).strip("\"'")
     if not cleaned:
         raise HTTPException(status_code=502, detail="Empty commentary from AI provider")
-    # Ensure a single sentence.
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if s.strip()]
+    # Ensure a single sentence without splitting on player initials like "R. Sharma".
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])(?<!\b[A-Z]\.)\s+", cleaned) if s.strip()]
     if len(sentences) != 1:
         raise HTTPException(status_code=502, detail="AI commentary must be a single sentence")
     sentence = sentences[0]

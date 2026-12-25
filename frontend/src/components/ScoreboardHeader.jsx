@@ -5,7 +5,8 @@ function badgeLabel(ball) {
   if (ball.wicket) return { text: 'W', cls: 'bg-rose-600 text-white' };
   if (ball.extraType === 'WIDE') return { text: `${ball.extraRuns}wd`, cls: 'bg-sky-50 text-sky-700 border border-sky-200' };
   if (ball.extraType === 'NO_BALL') return { text: `${ball.extraRuns}nb`, cls: 'bg-sky-50 text-sky-700 border border-sky-200' };
-  if (ball.extraType === 'LEG_BYE' || ball.extraType === 'BYE') return { text: `${ball.extraRuns}lb`, cls: 'bg-slate-100 text-slate-700 border border-slate-300' };
+  if (ball.extraType === 'LEG_BYE') return { text: `${ball.extraRuns}lb`, cls: 'bg-slate-100 text-slate-700 border border-slate-300' };
+  if (ball.extraType === 'BYE') return { text: `${ball.extraRuns}b`, cls: 'bg-slate-100 text-slate-700 border border-slate-300' };
   if (ball.runsOffBat === 6) return { text: '6', cls: 'bg-amber-600 text-white' };
   if (ball.runsOffBat === 4) return { text: '4', cls: 'bg-sky-600 text-white' };
   if (ball.runsOffBat === 0) return { text: '•', cls: 'bg-slate-100 text-slate-500 border border-slate-200' };
@@ -30,9 +31,13 @@ export default function ScoreboardHeader({ match, balls, wsStatus, onReconnect }
 
   const teamAScore = teamABatting
     ? { runs: match.runs, wickets: match.wickets, overs: match.overs }
-    : inn1Summary;
+    : match.currentInnings === 2 && inn1Summary && !teamABatting
+    ? inn1Summary
+    : null;
   const teamBScore = teamBBatting
     ? { runs: match.runs, wickets: match.wickets, overs: match.overs }
+    : match.currentInnings === 2 && inn1Summary && !teamBBatting && teamABatting
+    ? inn1Summary
     : null;
 
   const teamAWon = isCompleted && match.result?.toLowerCase().startsWith(match.teamA.toLowerCase());
