@@ -124,13 +124,13 @@ export default function ScorecardPanel({ match, balls }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                <th className="py-2 pl-4 pr-2 font-medium">Batter</th>
-                <th className="py-2 px-2 text-right font-medium">R</th>
-                <th className="py-2 px-2 text-right font-medium">B</th>
-                <th className="py-2 px-2 text-right font-medium">4s</th>
-                <th className="py-2 px-2 text-right font-medium">6s</th>
-                <th className="py-2 pl-2 pr-4 text-right font-medium">SR</th>
+              <tr className="text-[11px] uppercase tracking-wider font-semibold text-slate-700 border-b border-[#e5dec9]">
+                <th className="py-2 pl-4 pr-2 font-semibold">Batter</th>
+                <th className="py-2 px-2 text-right font-semibold">R</th>
+                <th className="py-2 px-2 text-right font-semibold">B</th>
+                <th className="py-2 px-2 text-right font-semibold">4s</th>
+                <th className="py-2 px-2 text-right font-semibold">6s</th>
+                <th className="py-2 pl-2 pr-4 text-right font-semibold">SR</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -158,7 +158,7 @@ export default function ScorecardPanel({ match, balls }) {
             </tbody>
           </table>
         </div>
-        <div className="px-4 py-2 bg-[#f6f2e8] border-t border-[#e5dec9] flex items-center justify-between text-xs text-slate-500">
+        <div className="px-4 py-2 bg-[#f6f2e8] border-t border-[#e5dec9] flex items-center justify-between text-xs font-medium text-slate-700">
           <span>Extras</span>
           <span className="font-mono text-slate-800">{card.extrasTotal} {card.extrasDetail ? `(${card.extrasDetail})` : ''}</span>
         </div>
@@ -175,12 +175,12 @@ export default function ScorecardPanel({ match, balls }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                <th className="py-2 pl-4 pr-2 font-medium">Bowler</th>
-                <th className="py-2 px-2 text-right font-medium">O</th>
-                <th className="py-2 px-2 text-right font-medium">R</th>
-                <th className="py-2 px-2 text-right font-medium">W</th>
-                <th className="py-2 pl-2 pr-4 text-right font-medium">ECO</th>
+              <tr className="text-[11px] uppercase tracking-wider font-semibold text-slate-700 border-b border-[#e5dec9]">
+                <th className="py-2 pl-4 pr-2 font-semibold">Bowler</th>
+                <th className="py-2 px-2 text-right font-semibold">O</th>
+                <th className="py-2 px-2 text-right font-semibold">R</th>
+                <th className="py-2 px-2 text-right font-semibold">W</th>
+                <th className="py-2 pl-2 pr-4 text-right font-semibold">ECO</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">

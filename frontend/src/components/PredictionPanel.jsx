@@ -138,7 +138,7 @@ export default function PredictionPanel({ match, myPredictions, onSubmitted, onS
 
       {myPredictions.length > 0 && (
         <div className="mt-3.5 pt-3 border-t border-slate-100">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-700 mb-2">
             Your Picks
           </p>
           <ul className="space-y-1.5 max-h-36 overflow-y-auto feed-scroll">

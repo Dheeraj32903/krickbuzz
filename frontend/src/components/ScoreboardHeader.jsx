@@ -177,16 +177,16 @@ export default function ScoreboardHeader({ match, balls, wsStatus, onReconnect }
       </div>
 
       {/* Status + run rate row */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
         <span className="font-semibold text-amber-700">{statusText}</span>
         <div className="flex items-center gap-4 font-mono">
           <span>
-            <span className="text-slate-400 mr-1">CRR</span>
+            <span className="text-slate-700 font-semibold mr-1">CRR</span>
             <strong className="text-slate-900">{Number(match.runRate || 0).toFixed(2)}</strong>
           </span>
           {!isCompleted && requiredRate !== null && (
             <span>
-              <span className="text-slate-400 mr-1">RRR</span>
+              <span className="text-slate-700 font-semibold mr-1">RRR</span>
               <strong className="text-amber-700">{requiredRate}</strong>
             </span>
           )}
@@ -194,29 +194,29 @@ export default function ScoreboardHeader({ match, balls, wsStatus, onReconnect }
       </div>
 
       {/* Current crease & last over pills */}
-      <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+      <div className="mt-3 pt-3 border-t border-[#e5dec9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-700">
           {isCompleted ? (
-            <span className="text-slate-500">
+            <span className="text-slate-700 font-medium">
               Target <strong className="text-slate-900 font-mono">{match.targetRuns || '—'}</strong>
             </span>
           ) : (
             <>
               {match.striker && (
-                <span><span className="text-slate-400">Bat:</span> <strong className="text-slate-900">{match.striker}*</strong></span>
+                <span><span className="text-slate-700 font-semibold">Bat:</span> <strong className="text-slate-900">{match.striker}*</strong></span>
               )}
               {match.nonStriker && (
-                <span><strong className="text-slate-700">{match.nonStriker}</strong></span>
+                <span><strong className="text-slate-800">{match.nonStriker}</strong></span>
               )}
               {match.currentBowler && (
-                <span><span className="text-slate-400">Bowl:</span> <strong className="text-sky-700">{match.currentBowler}</strong></span>
+                <span><span className="text-slate-700 font-semibold">Bowl:</span> <strong className="text-sky-700">{match.currentBowler}</strong></span>
               )}
             </>
           )}
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] text-slate-500 mr-1 font-mono">
+          <span className="text-[11px] font-semibold text-slate-700 mr-1 font-mono">
             {isCompleted ? `Last Ov (${match.currentOverNumber}):` : `Ov ${match.currentOverNumber}:`}
           </span>
           {currentOverBalls.length === 0 ? (
