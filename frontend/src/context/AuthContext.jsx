@@ -1,11 +1,22 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, isJwtExpired } from '../api/client';
 
 const AuthContext = createContext(null);
 
+function readInitialToken() {
+  const saved = localStorage.getItem('krikbuzz_token');
+  if (!saved || isJwtExpired(saved)) {
+    localStorage.removeItem('krikbuzz_token');
+    localStorage.removeItem('krikbuzz_user');
+    return null;
+  }
+  return saved;
+}
+
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem('krikbuzz_token'));
+  const [token, setToken] = useState(readInitialToken);
   const [user, setUser] = useState(() => {
+    if (!readInitialToken()) return null;
     try {
       const saved = localStorage.getItem('krikbuzz_user');
       return saved ? JSON.parse(saved) : null;
