@@ -32,6 +32,9 @@ public class AiClientServiceImpl implements AiClientService {
     @Async("commentaryExecutor")
     public void generateAndSaveCommentaryAsync(
             String matchId, long seq, BallResponse ball, String battingTeam, String bowlingTeam) {
+        if (!webSocketHandler.hasActiveViewers(matchId)) {
+            return;
+        }
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("batting_team", battingTeam);

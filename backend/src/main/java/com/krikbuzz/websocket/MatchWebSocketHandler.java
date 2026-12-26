@@ -126,6 +126,15 @@ public class MatchWebSocketHandler extends TextWebSocketHandler {
         broadcastNonSeqEvent(matchId, "chat", null, message);
     }
 
+    public boolean hasActiveViewers(String matchId) {
+        Set<ClientState> room = matchRooms.get(matchId);
+        if (room == null || room.isEmpty()) return false;
+        for (ClientState state : room) {
+            if (state.session.isOpen()) return true;
+        }
+        return false;
+    }
+
     public void broadcastMatchReset(String matchId, MatchResponse match) {
         String payload = wrapEvent("match_reset", 0L, match);
         Set<ClientState> room = matchRooms.get(matchId);
