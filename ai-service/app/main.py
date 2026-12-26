@@ -110,14 +110,29 @@ def generate_commentary(req: CommentaryRequest):
             f"is_legal={req.is_legal}, is_wicket={req.is_wicket}, wicket_type={req.wicket_type}.\n"
             f"Updated score: {req.score_display}."
         )
-        raw = groq_service.chat_text(
-            COMMENTARY_SYSTEM_PROMPT,
-            user_prompt,
-            model=settings.groq_commentary_model,
-            max_tokens=300,
-            temperature=0.4,
-            purpose="commentary",
+        commentary_models = list(
+            dict.fromkeys([settings.groq_commentary_model, "allam-2-7b", "openai/gpt-oss-20b"])
         )
+        raw = None
+        last_rate_exc: RateLimitError | None = None
+        for idx, model_name in enumerate(commentary_models):
+            try:
+                raw = groq_service.chat_text(
+                    COMMENTARY_SYSTEM_PROMPT,
+                    user_prompt,
+                    model=model_name,
+                    max_tokens=300,
+                    temperature=0.4,
+                    purpose="commentary",
+                )
+                break
+            except RateLimitError as exc:
+                last_rate_exc = exc
+                if idx + 1 < len(commentary_models):
+                    logger.warning("Commentary model %s rate-limited; trying fallback model", model_name)
+        if raw is None:
+            assert last_rate_exc is not None
+            raise last_rate_exc
         return CommentaryResponse(commentary=_clean_and_validate_commentary(raw))
     except HTTPException:
         raise
